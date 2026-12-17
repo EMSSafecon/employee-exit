@@ -1141,8 +1141,7 @@
   function person(p, vac) {
     $('d-name').textContent = vac ? p.hq || p.position : p.name || p.code;
     rows('d-list', (vac ? [['Status', 'Vacant'], ['Position', p.position], ['Designation', p.role], ['HQ', p.hq], ['Division', p.division], ['State', p.state], ['Reporting head', p.head]]
-      : [['Emp code', p.code], ['Designation', p.role], ['HQ', p.hq], ['Position', p.position], ['Division', p.division], ['State', p.state], ['Reporting head', p.head], ['Date of joining', p.joined],
-        ['Contact no.', p.phone], ['Official contact no.', p.office], ['Email ID', p.mail]]).filter(function (r) { return r[1]; }));
+      : [['Emp code', p.code], ['Designation', p.role], ['HQ', p.hq], ['Position', p.position], ['Division', p.division], ['State', p.state], ['Reporting head', p.head], ['Date of joining', p.joined]]).filter(function (r) { return r[1]; }));
     showDetail(null); openSheet('detail'); $('d-list').scrollTop = 0;
   }
   function setView(v) { buzz(); view = v; tshown = 30; $('tbody').scrollTop = 0; drawTeam(); }
