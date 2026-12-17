@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Exit</title>
+<!--FONT-->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<!--/FONT-->
+<style>
+  :root {
+    --forest: #0b4632; --forest-2: #12593f; --leaf: #1f8a5b; --mint: #dff1e7; --gold: #f5b83d;
+    --ink: #13231b; --soft: #5a6b62; --line: #dce5df; --bg: #f2f6f3; --bad: #b3261e;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--forest); color: var(--ink); font: 400 16px/1.45 'Figtree Variable', Figtree, system-ui, sans-serif; overflow: hidden; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+  :focus { outline: none; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 26px; line-height: 1.2; font-weight: 750; letter-spacing: -.02em; }
+  svg { display: block; }
+  .ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; overflow: clip; background: var(--forest); }
+  .screen { height: 100%; display: flex; flex-direction: column; }
+  #auth .panel, #done .mid { animation: in .28s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes in { from { opacity: 0; transform: translateY(14px); } }
+
+  /* ---- Login screens ---- */
+  .hero { position: relative; flex: 1 1 0; min-height: 96px; overflow: hidden; color: #fff; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero .arches { position: absolute; right: -58px; bottom: -2px; height: 112%; max-height: 350px; width: auto; }
+  .brand { position: relative; max-width: 62%; }
+  .brand b { display: block; font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+  .brand span { display: block; margin-top: 8px; color: #b9d8c9; font-size: 15px; }
+  .panel { flex: none; background: #fff; border-radius: 28px 28px 0 0; padding: 28px 24px 24px; max-height: 88%; overflow-y: auto; }
+  .panel p.sub { color: var(--soft); margin-top: 6px; overflow-wrap: anywhere; }
+  .panel p.sub b { color: var(--ink); font-weight: 650; }
+  .field { margin-top: 22px; }
+  .field label { display: block; font-size: 14px; font-weight: 650; margin-bottom: 8px; }
+  .box { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; color: var(--soft); }
+  .box:focus-within { border-color: var(--leaf); box-shadow: 0 0 0 4px var(--mint); }
+  .box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); outline: none; }
+  ::placeholder { color: #74847b; opacity: 1; }
+  .btn { position: relative; width: 100%; min-height: 56px; border-radius: 16px; background: var(--leaf); background: #187a4f; color: #fff; font-weight: 700; font-size: 17px; transition: transform .12s, background .2s; }
+  .btn:active { transform: scale(.98); background: #12633f; }
+  .btn.quiet { background: var(--mint); color: var(--forest); }
+  .btn.busy { color: transparent; pointer-events: none; }
+  .btn.busy::after { content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  .gap { margin-top: 20px; }
+  .links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+  .link { min-height: 44px; font-weight: 650; font-size: 15px; color: #146b45; }
+  .link:disabled { color: var(--soft); font-weight: 500; cursor: default; }
+  .err { color: var(--bad); font-size: 14.5px; font-weight: 550; margin: 12px 0; min-height: 21px; }
+
+  /* OTP */
+  .otp { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 22px; }
+  .otp i { height: 58px; border: 1.5px solid var(--line); border-radius: 14px; display: grid; place-items: center; font: 750 24px/1 'Figtree Variable', Figtree, sans-serif; }
+  .otp i.full { border-color: var(--leaf); background: #f3faf6; }
+  .otp:focus-within i.cur { border-color: var(--leaf); box-shadow: 0 0 0 4px var(--mint); }
+  .otp input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; font-size: 24px; }
+
+  /* PIN */
+  .pin-top { text-align: center; }
+  .dots { display: flex; justify-content: center; gap: 20px; margin: 24px 0 0; height: 18px; }
+  .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #9db3a7; transition: background .12s, transform .12s; }
+  .dots i.on { background: var(--leaf); border-color: var(--leaf); transform: scale(1.12); }
+  .dots.busy i { animation: pulse .9s infinite alternate; }
+  .dots.busy i:nth-child(2) { animation-delay: .15s; } .dots.busy i:nth-child(3) { animation-delay: .3s; } .dots.busy i:nth-child(4) { animation-delay: .45s; }
+  @keyframes pulse { to { opacity: .25; } }
+  .shake { animation: shake .4s !important; }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+  .pin-top .err { margin: 12px 0 8px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 340px; margin: 0 auto; }
+  .keys button { height: 58px; border-radius: 18px; font-size: 26px; font-weight: 600; background: var(--bg); display: grid; place-items: center; transition: background .1s; }
+  .keys button:active { background: #c9e6d6; }
+  .keys button.plain { background: none; }
+  .panel.pin .links { justify-content: center; gap: 4px 28px; }
+
+  /* ---- Form ---- */
+  .bar { flex: none; color: #fff; padding: 18px 20px 22px; }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .ava { width: 42px; height: 42px; border-radius: 14px; flex: none; display: grid; place-items: center; font-weight: 750; font-size: 15px; background: var(--mint); color: var(--forest); }
+  .who .ava { background: var(--gold); color: #3a2800; }
+  .who div { flex: 1; min-width: 0; }
+  .who small { display: block; color: #b9d8c9; font-size: 13px; }
+  .who strong { display: block; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .round { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #fff; flex: none; }
+  .bar h1 { margin-top: 20px; }
+  .bar p { margin-top: 6px; color: #b9d8c9; font-size: 14.5px; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg); border-radius: 28px 28px 0 0; padding: 22px 16px 24px; overscroll-behavior: contain; }
+  .f { margin-bottom: 20px; }
+  .f > .lab { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; padding: 0 4px; margin-bottom: 8px; min-height: 22px; }
+  .lab em { font-style: normal; font-weight: 500; color: var(--soft); font-size: 13.5px; }
+  .lab .tick { color: var(--leaf); opacity: 0; transform: scale(.4); transition: .2s; }
+  .f.ok .tick { opacity: 1; transform: none; }
+  .pick { position: relative; width: 100%; min-height: 64px; display: flex; align-items: center; gap: 14px; text-align: left; background: #fff; border: 1.5px solid transparent; border-radius: 18px; padding: 10px 16px 10px 12px; box-shadow: 0 1px 2px rgba(11,70,50,.08); }
+  .pick .val { flex: 1; min-width: 0; color: #66766d; overflow-wrap: anywhere; }
+  .f.ok .pick .val { color: var(--ink); font-weight: 650; }
+  .pick > .ico { color: #7d8f85; }
+  .f.bad .pick, .f.bad .tile { border-color: var(--bad); }
+  .f .why { display: none; color: var(--bad); font-size: 14px; font-weight: 550; padding: 6px 4px 0; }
+  .f.bad .why { display: block; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { position: relative; background: #fff; border: 2px solid transparent; border-radius: 20px; padding: 16px 14px 14px; text-align: left; font-weight: 700; box-shadow: 0 1px 2px rgba(11,70,50,.08); transition: background .18s, color .18s; }
+  .tile svg.art { width: 60px; height: 60px; margin-bottom: 8px; }
+  .tile .mark { position: absolute; right: 12px; top: 12px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #b4c5bb; color: transparent; display: grid; place-items: center; }
+  .tile .mark .ico { width: 15px; height: 15px; stroke-width: 3; }
+  .tile[aria-checked=true] { background: var(--forest); color: #fff; border-color: var(--forest); }
+  .tile[aria-checked=true] .mark { background: var(--gold); border-color: var(--gold); color: #3a2800; }
+  textarea { width: 100%; min-height: 104px; border: 1.5px solid transparent; border-radius: 18px; padding: 14px 16px; resize: none; background: #fff; box-shadow: 0 1px 2px rgba(11,70,50,.08); }
+  textarea:focus { outline: none; border-color: var(--leaf); }
+  .foot { flex: none; background: #fff; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+
+  /* ---- Home ---- */
+  .stats { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 22px 2px 20px; }
+  .stats > div:first-child b { display: block; font-size: 60px; line-height: .9; font-weight: 800; letter-spacing: -.04em; }
+  .stats > div:first-child span { display: block; margin-top: 8px; color: #b9d8c9; font-size: 14.5px; }
+  .stats table { border-collapse: collapse; font-size: 15px; color: #b9d8c9; }
+  .stats td { padding: 2px 0 2px 18px; } .stats td:last-child { text-align: right; color: #fff; font-weight: 700; min-width: 44px; font-variant-numeric: tabular-nums; }
+  .bar .btn.gold { background: var(--gold); color: #332300; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; font-size: 18px; }
+  .bar .btn.gold:active { background: #e0a42c; }
+  #home .bar { padding-bottom: 24px; }
+  .lhead { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; min-height: 28px; }
+  .lhead h2 { font-size: 18px; font-weight: 750; }
+  .lhead span { color: var(--soft); font-size: 13.5px; }
+  #hq-box { margin-top: 12px; height: 50px; border-color: transparent; }
+  .month { color: var(--soft); font-size: 13.5px; font-weight: 650; padding: 18px 4px 8px; }
+  .entries { background: #fff; border-radius: 20px; padding: 4px; box-shadow: 0 1px 2px rgba(11,70,50,.08); }
+  .entries button { width: 100%; min-height: 68px; padding: 10px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 16px; }
+  .entries button:active { background: var(--mint); }
+  .entries .mid { flex: 1; min-width: 0; } .entries .mid b { display: block; font-weight: 650; overflow-wrap: anywhere; }
+  .entries .mid small { display: block; color: var(--soft); font-size: 14px; }
+  .entries .tag { flex: none; font-size: 12.5px; font-weight: 700; color: var(--forest); background: var(--mint); border-radius: 8px; padding: 3px 9px; }
+  .entries .wait .ava { background: #fdeecb; color: #6b4700; } .entries .wait small { color: #7a5200; font-weight: 550; }
+  .entries .fail .ava { background: #fbe3e1; color: var(--bad); } .entries .fail small { color: var(--bad); font-weight: 550; }
+  .ver { display: block; margin: 22px auto 0; min-height: 44px; padding: 0 12px; color: var(--soft); font-size: 13.5px; }
+  .ver b { color: #146b45; font-weight: 650; }
+  .fhead { display: flex; align-items: center; gap: 14px; } .bar .fhead h1 { margin: 0; font-size: 22px; }
+  .sheet p.say { color: var(--soft); margin: 8px 0 20px; }
+  .btn.red { background: var(--bad); }
+  #done .btn.line { background: transparent; color: #fff; margin-top: 8px; }
+
+  /* ---- Bottom sheets ---- */
+  .scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(6,32,22,.55); opacity: 0; visibility: hidden; transition: .25s; z-index: 10; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: #fff; border-radius: 28px 28px 0 0; padding: 10px 20px 20px; transform: translateY(102%); visibility: hidden; will-change: transform; contain: layout paint; transition: transform .22s cubic-bezier(.2,.85,.25,1), visibility .22s; display: flex; flex-direction: column; max-height: 92%; }
+  .open { visibility: visible; opacity: 1; transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 4px; background: #c9d5cd; margin: 0 auto 14px; flex: none; }
+  .shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex: none; }
+  .shead h2, .sheet > h2 { font-size: 20px; font-weight: 750; letter-spacing: -.01em; }
+  .shead .round { background: var(--bg); color: var(--ink); }
+  #emp { height: 92%; padding-bottom: 0; }
+  .cnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cnav h2 { font-size: 20px; font-weight: 750; } .cnav .round { background: var(--bg); color: var(--ink); }
+  .cnav .round:last-child svg { transform: scaleX(-1); }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; text-align: center; row-gap: 2px; }
+  .cal span { color: var(--soft); font-size: 13px; font-weight: 600; line-height: 34px; }
+  .cal button { width: 100%; max-width: 46px; height: 44px; border-radius: 14px; font-weight: 550; font-variant-numeric: tabular-nums; }
+  .cal button:active { background: var(--mint); }
+  .cal .today { color: #146b45; font-weight: 800; box-shadow: inset 0 0 0 1.5px #8fc7aa; }
+  .cal .sel { background: var(--forest); color: #fff; box-shadow: none; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .quick .btn { min-height: 50px; font-size: 16px; }
+  .count { color: var(--soft); font-size: 14px; margin: 12px 4px 4px; flex: none; }
+  .people { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -20px; padding: 0 12px 20px; overscroll-behavior: contain; }
+  .people button { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 14px; text-align: left; padding: 8px; border-radius: 16px; font-weight: 550; overflow-wrap: anywhere; }
+  .people button span:nth-child(2) { flex: 1; min-width: 0; }
+  .people button:active, .people button.sel { background: var(--mint); }
+  .people button.sel .ava { background: var(--forest); color: #fff; }
+  .people .ico { color: var(--leaf); }
+  .empty { text-align: center; color: var(--soft); padding: 48px 24px; }
+  dl { margin: 10px 0 20px; overflow-y: auto; }
+  dl div { padding: 13px 0; border-bottom: 1px solid var(--line); }
+  dl div:last-child { border: 0; }
+  dt { font-size: 13.5px; color: var(--soft); } dd { margin: 2px 0 0; font-weight: 650; overflow-wrap: anywhere; white-space: pre-line; }
+  .two { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; flex: none; }
+
+  /* ---- Done ---- */
+  #done { background: var(--forest); color: #fff; padding: 24px; text-align: center; }
+  #done .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #done svg { width: 168px; height: 190px; margin-bottom: 28px; }
+  #done .leaf { transform-origin: 46px 0; animation: door .7s .15s cubic-bezier(.3,.9,.3,1) both; }
+  @keyframes door { from { transform: scaleX(0); } }
+  #done .chk { stroke-dasharray: 60; animation: draw .45s .65s ease-out both; }
+  @keyframes draw { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+  #done p { color: #c5e0d3; margin-top: 10px; max-width: 320px; overflow-wrap: anywhere; }
+  #done .btn { background: var(--gold); color: #332300; }
+
+  .snack { position: absolute; left: 16px; right: 16px; bottom: 100px; z-index: 20; background: #1b2d24; color: #fff; padding: 14px 18px; border-radius: 16px; font-weight: 550; font-size: 15px; transform: translateY(20px); opacity: 0; visibility: hidden; transition: .22s; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .snack.open { transform: none; opacity: 1; visibility: visible; }
+
+  @media (max-height: 640px) { .keys button { height: 48px; } .panel { padding-top: 20px; padding-bottom: 14px; } .dots { margin-top: 16px; } .brand b { font-size: 26px; } .bar h1 { margin-top: 12px; } }
+  @media (max-height: 460px) { .hero { display: none; } .panel { max-height: none; flex: 1; border-radius: 0; } .bar h1, .bar p { display: none; } }
+  @media (min-width: 560px) and (min-height: 700px) { body { background: #dce9e1; } .app { height: calc(100% - 48px); max-height: 860px; margin-top: 24px; border-radius: 32px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } .btn.busy::after { animation-duration: 1.4s !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 5.5L20 8"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8V6.500M16 2.800V6.500"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.800 4.800L19.500 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h7M10 12h11m-4-4 4 4-4 4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4.500M11 5.500 4.500 12l6.500 6.500"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 5h9a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-6.500-7zM11.500 9.500l5 5m0-5-5 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700l1.500-1.500"/></symbol>
+</svg>
+
+<div class="app" id="app">
+
+  <!-- Login: hero + panel -->
+  <section class="screen" id="auth">
+    <div class="hero">
+      <svg class="arches" viewBox="0 0 300 380" aria-hidden="true">
+        <path d="M0 380V150a150 150 0 0 1 300 0v230z" fill="#12593f"/>
+        <path d="M36 380V160a114 114 0 0 1 228 0v220z" fill="#1b7351"/>
+        <path d="M72 380V170a78 78 0 0 1 156 0v210z" fill="#f5b83d"/>
+        <path d="M72 380V170a78 78 0 0 1 50-72.800V380z" fill="#fff"/>
+        <circle cx="108" cy="262" r="5" fill="#0b4632"/>
+      </svg>
+      <div class="brand"><b>Employee Exit</b><span>Resignation records, 2026</span></div>
+    </div>
+
+    <form class="panel" id="p-connect" novalidate hidden>
+      <h1>Connect the app</h1>
+      <p class="sub">Paste your Web App link once. It starts with script.google.com and ends with /exec.</p>
+      <div class="field"><label for="url">Web App link</label>
+        <div class="box"><svg class="ico"><use href="#i-link"/></svg><input id="url" type="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/…/exec"></div></div>
+      <p class="err" role="alert"></p>
+      <button class="btn">Connect</button>
+    </form>
+
+    <form class="panel" id="p-email" novalidate hidden>
+      <h1>Login</h1>
+      <p class="sub">Use your registered company email ID.</p>
+      <div class="field"><label for="email">Email ID</label>
+        <div class="box"><svg class="ico"><use href="#i-mail"/></svg><input id="email" type="email" inputmode="email" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="name@company.com"></div></div>
+      <p class="err" role="alert"></p>
+      <button class="btn">Continue</button>
+    </form>
+
+    <form class="panel" id="p-otp" novalidate hidden>
+      <h1>Check your email</h1>
+      <p class="sub">We sent a 6-digit OTP to <b class="mail"></b>. It may be in your Spam folder.</p>
+      <div class="otp" id="otpbox"><i></i><i></i><i></i><i></i><i></i><i></i>
+        <input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6-digit OTP"></div>
+      <p class="err" role="alert"></p>
+      <button class="btn">Verify OTP</button>
+      <div class="links"><button type="button" class="link" id="resend">Resend OTP</button><button type="button" class="link change">Change email</button></div>
+    </form>
+
+    <div class="panel pin" id="p-pin" hidden>
+      <div class="pin-top">
+        <h1 id="pin-title"></h1>
+        <p class="sub" id="pin-sub"></p>
+        <div class="dots" id="dots" role="img" aria-label="0 of 4 digits entered"><i></i><i></i><i></i><i></i></div>
+        <p class="err" role="alert"></p>
+      </div>
+      <div class="keys" id="keys"></div>
+      <div class="links"><button type="button" class="link" id="forgot">Forgot password?</button><button type="button" class="link change">Change email</button></div>
+    </div>
+  </section>
+
+  <!-- Home -->
+  <section class="screen" id="home" hidden>
+    <header class="bar">
+      <div class="who"><span class="ava" id="me"></span><div><small>Logged in as</small><strong class="mail"></strong></div>
+        <button class="round" id="logout" aria-label="Logout"><svg class="ico"><use href="#i-out"/></svg></button></div>
+      <div class="stats"><div><b id="n-month">0</b><span id="n-label"></span></div><table id="n-div"></table></div>
+      <button class="btn gold" id="new"><svg class="ico"><use href="#i-plus"/></svg>New exit</button>
+    </header>
+    <div class="body" id="hbody">
+      <div class="lhead"><h2>Past exits</h2><span id="sync" aria-live="polite"></span></div>
+      <div class="box" id="hq-box" hidden><svg class="ico"><use href="#i-search"/></svg><input id="hq" type="search" autocomplete="off" spellcheck="false" placeholder="Search past exits" aria-label="Search past exits"></div>
+      <div id="past"></div>
+      <button class="ver" id="ver" hidden></button>
+    </div>
+  </section>
+
+  <!-- Exit form -->
+  <section class="screen" id="form" hidden>
+    <header class="bar">
+      <div class="fhead"><button class="round" id="toHome" aria-label="Back to home"><svg class="ico"><use href="#i-back"/></svg></button><h1>New exit</h1></div>
+      <p id="intro"></p>
+    </header>
+    <div class="body" id="body">
+      <div class="f" id="f-date">
+        <div class="lab">Resignation date<svg class="ico tick"><use href="#i-check"/></svg></div>
+        <button class="pick" id="open-cal" aria-haspopup="dialog"><span class="ava"><svg class="ico"><use href="#i-cal"/></svg></span><span class="val" id="date-val">Select date</span><svg class="ico"><use href="#i-down"/></svg></button>
+        <input id="date" type="hidden">
+        <p class="why">Select the resignation date.</p>
+      </div>
+      <div class="f" id="f-emp">
+        <div class="lab">Employee<svg class="ico tick"><use href="#i-check"/></svg></div>
+        <button class="pick" id="open-emp" aria-haspopup="dialog"><span class="ava" id="emp-ava"><svg class="ico"><use href="#i-user"/></svg></span><span class="val" id="emp-val">Search and select employee</span><svg class="ico"><use href="#i-down"/></svg></button>
+        <p class="why">Select an employee.</p>
+      </div>
+      <div class="f" id="f-div">
+        <div class="lab">Division<svg class="ico tick"><use href="#i-check"/></svg></div>
+        <div class="tiles" id="tiles" role="radiogroup" aria-label="Division"></div>
+        <p class="why">Select a division.</p>
+      </div>
+      <div class="f" style="margin-bottom:0">
+        <label class="lab" for="reason">Reason of exit<em>Optional</em></label>
+        <textarea id="reason" maxlength="2000" placeholder="Why is the employee leaving?"></textarea>
+      </div>
+    </div>
+    <div class="foot"><button class="btn" id="review">Review and submit</button></div>
+  </section>
+
+  <!-- Success -->
+  <section class="screen" id="done" hidden>
+    <div class="mid">
+      <svg viewBox="0 0 168 190" aria-hidden="true">
+        <path d="M0 190V84a84 84 0 0 1 168 0v106z" fill="#1b7351"/>
+        <g transform="translate(26 24)"><path d="M0 166V58a58 58 0 0 1 116 0v108z" fill="#fff"/><g class="leaf"><path d="M0 166V58a58 58 0 0 1 116 0v108z" fill="#f5b83d"/></g>
+        <path class="chk" d="m38 88 14 14 28-30" fill="none" stroke="#0b4632" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </svg>
+      <h1 id="done-h" tabindex="-1">Exit recorded</h1>
+      <p id="done-text"></p>
+    </div>
+    <button class="btn" id="goHome">Go to home</button>
+    <button class="btn line" id="another">Add another exit</button>
+  </section>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="emp" role="dialog" aria-modal="true" aria-label="Select employee">
+    <div class="grab"></div>
+    <div class="shead"><h2>Select employee</h2><button class="round" data-close aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div class="box" style="flex:none"><svg class="ico"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name" aria-label="Search employee"></div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="people" id="people"></div>
+  </div>
+  <div class="sheet" id="cal" role="dialog" aria-modal="true" aria-label="Resignation date">
+    <div class="grab"></div>
+    <div class="cnav"><button class="round" id="c-prev" aria-label="Previous month"><svg class="ico"><use href="#i-back"/></svg></button><h2 id="c-title" aria-live="polite"></h2><button class="round" id="c-next" aria-label="Next month"><svg class="ico"><use href="#i-back"/></svg></button></div>
+    <div class="cal" id="c-grid"></div>
+    <div class="quick"><button class="btn quiet" id="c-yest">Yesterday</button><button class="btn quiet" id="c-today">Today</button></div>
+  </div>
+  <div class="sheet" id="confirm" role="dialog" aria-modal="true" aria-label="Check details">
+    <div class="grab"></div>
+    <h2>Check the details</h2>
+    <dl id="sum"></dl>
+    <div class="two"><button class="btn quiet" data-close>Edit</button><button class="btn" id="submit">Submit</button></div>
+  </div>
+  <div class="sheet" id="detail" role="dialog" aria-modal="true" aria-label="Exit details">
+    <div class="grab"></div>
+    <div class="shead"><h2 id="d-name"></h2><button class="round" data-close aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <dl id="d-list" style="margin-top:0"></dl>
+    <div class="two" id="d-act" hidden><button class="btn quiet" id="d-del">Delete</button><button class="btn" id="d-try">Try again</button></div>
+  </div>
+  <div class="sheet" id="bye" role="dialog" aria-modal="true" aria-label="Log out">
+    <div class="grab"></div>
+    <h2>Log out?</h2>
+    <p class="say" id="bye-text"></p>
+    <div class="two"><button class="btn quiet" data-close>Cancel</button><button class="btn red" id="bye-yes">Log out</button></div>
+  </div>
+  <div class="snack" id="snack" role="status"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (q, f) { Array.prototype.forEach.call(document.querySelectorAll(q), f); };
+  var native = window.AndroidApp;            // sirf APK me hota hai
+  var ART = {
+    CATTLE: '<path d="M14 20c-5-1-8-5-8-11 4 5 8 5 12 6M46 20c5-1 8-5 8-11-4 5-8 5-12 6" fill="#f5b83d"/><path d="M15 23 4 24c1 6 5 8 11 7M45 23l11 1c-1 6-5 8-11 7" fill="#c98a5b"/><path d="M15 20c0-6 6-9 15-9s15 3 15 9c0 9-2 16-4 23H19c-2-7-4-14-4-23z" fill="#fff" stroke="#c7d6cd" stroke-width="1.500"/><path d="M31 11c8 0 14 3 14 9 0 5-1 9-2 13-6-1-11-6-12-22z" fill="#8a5535"/><rect x="16" y="38" width="28" height="16" rx="8" fill="#f2b9a7"/><circle cx="24" cy="46" r="2" fill="#7d4238"/><circle cx="36" cy="46" r="2" fill="#7d4238"/><circle cx="22.500" cy="28" r="2.300" fill="#13231b"/><circle cx="37.500" cy="28" r="2.300" fill="#13231b"/>',
+    PET: '<path d="M14 25c0-9 7-15 16-15s16 6 16 15v12c0 10-7 16-16 16s-16-6-16-16z" fill="#f0c07a"/><path d="M18 13C10 10 4 17 5 29c0 6 8 8 10 2 1-6 1-12 3-18zM42 13c8-3 14 4 13 16 0 6-8 8-10 2-1-6-1-12-3-18z" fill="#8a5535"/><path d="M27 11h6l3 22c4 1 7 4 7 9 0 7-6 11-13 11s-13-4-13-11c0-5 3-8 7-9z" fill="#fff"/><ellipse cx="30" cy="36" rx="4.500" ry="3.300" fill="#13231b"/><path d="M30 39v4m0 0c-2 3-6 3-7 0m7 0c2 3 6 3 7 0" fill="none" stroke="#13231b" stroke-width="1.800" stroke-linecap="round"/><circle cx="21.500" cy="27" r="2.300" fill="#13231b"/><circle cx="38.500" cy="27" r="2.300" fill="#13231b"/>'
+  };
+  var s = { email: '', owner: '', reset: '', token: '', people: [], emp: '', div: '', req: '', pin: '', pin1: '', mode: 'login', busy: false, sheet: null, hist: null, resume: false };
+  var panel = '', timer, snackTimer, back;
+
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set: function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+  };
+  function buzz() { if (native && native.haptic) native.haptic(); }
+  function icon(id) { return '<svg class="ico"><use href="#' + id + '"/></svg>'; }
+
+  // ---------------- Server ----------------
+  var waiting = {}, seq = 0;
+  window.__reply = function (id, text) {
+    var cb = waiting[id]; delete waiting[id];
+    if (!cb) return;
+    var r;
+    try { r = JSON.parse(text); } catch (e) { r = { ok: false, error: 'Server link is not set up correctly.' }; }
+    r.ok ? cb[0](r.result) : cb[1](r.error, r.offline);
+  };
+  function server(fn, args, ok, bad) {
+    if (native) {
+      waiting[++seq] = [ok, bad];
+      native.call(seq, JSON.stringify({ fn: fn, args: args }));
+      return;
+    }
+    var run = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
+      bad(String(e && e.message || 'Could not connect. Please try again.').replace(/^(Uncaught )?Error:\s*/, ''));
+    });
+    run[fn].apply(run, args);
+  }
+  function call(btn, fn, args, ok, bad) {
+    if (s.busy) return;
+    s.busy = true; error(''); $('snack').classList.remove('open');
+    if (btn) { btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true'); }
+    var end = function (next) {
+      return function (r, off) {
+        s.busy = false;
+        if (btn) { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); }
+        next(r, off);
+      };
+    };
+    server(fn, args, end(ok), end(function (m, off) {
+      if (String(m).indexOf('SESSION_EXPIRED') !== -1) return expired();
+      (bad || error)(m, off);
+    }));
+  }
+
+  function expired() {
+    s.resume = !$('form').hidden; s.token = ''; store.set('session', ''); lastCopy = '';
+    closeSheet(); askPin('login');
+    error(s.resume ? 'Please login again. Your filled details are safe.' : 'Please login again.');
+  }
+
+  // ---------------- Screens ----------------
+  function screen(id) { $('snack').classList.remove('open'); ['auth', 'home', 'form', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); if (id === 'home') drawHome(); }
+  function auth(p, focusId) {
+    screen('auth'); panel = p;
+    ['connect', 'email', 'otp', 'pin'].forEach(function (x) { $('p-' + x).hidden = x !== p; });
+    all('.mail', function (e) { e.textContent = s.email; });
+    error('');
+    if (document.activeElement) document.activeElement.blur();
+    if (focusId) $(focusId).focus();
+  }
+  function error(m) {
+    if (!$('auth').hidden && panel) $('p-' + panel).querySelector('.err').textContent = m || '';
+    else if (m) snack(m);
+  }
+  function snack(m) {
+    $('snack').textContent = m; $('snack').classList.add('open');
+    clearTimeout(snackTimer); snackTimer = setTimeout(function () { $('snack').classList.remove('open'); }, 4500);
+  }
+  function onForm(id, fn) {
+    $(id).addEventListener('submit', function (e) { e.preventDefault(); fn(this.querySelector('.btn')); });
+  }
+
+  onForm('p-connect', function (b) {
+    var u = $('url').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) return error('This is not a Web App link. It must end with /exec.');
+    native.setUrl(u);
+    call(b, 'ping', [], function (r) {
+      if (r !== 'employee-exit') { native.setUrl(''); return error('This link belongs to another app.'); }
+      auth('email', 'email');
+    }, function (m) { native.setUrl(''); error(m); });
+  });
+
+  onForm('p-email', function (b) {
+    var v = $('email').value.trim();
+    if (!v) return error('Enter your email ID.');
+    call(b, 'checkEmail', [v], function (r) {
+      s.email = r.email;
+      r.next === 'otp' ? goOtp(r) : askPin('login');
+    });
+  });
+
+  function goOtp(r) {
+    s.email = r.email; $('otp').value = ''; drawOtp();
+    auth('otp', 'otp');
+    var left = r.wait, b = $('resend');
+    clearInterval(timer);
+    (function tick() {
+      b.disabled = left > 0;
+      b.textContent = left > 0 ? 'Resend in ' + left + 's' : 'Resend OTP';
+      if (left-- > 0) timer = setTimeout(tick, 1000);
+    })();
+  }
+  function drawOtp() {
+    var v = $('otp').value;
+    all('#otpbox i', function (e) {
+      var i = Array.prototype.indexOf.call(e.parentNode.children, e);
+      e.textContent = v[i] || '';
+      e.className = v[i] ? 'full' : i === v.length ? 'cur' : '';
+    });
+  }
+  $('otp').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 6); drawOtp();
+    if (this.value.length === 6) verify($('p-otp').querySelector('.btn'));
+  });
+  function verify(b) {
+    var v = $('otp').value;
+    if (v.length !== 6) return error('Enter all 6 digits.');
+    call(b, 'verifyOtp', [s.email, v], function (r) { s.reset = r.resetToken; askPin('create'); },
+      function (m) { $('otp').value = ''; drawOtp(); error(m); $('otp').focus(); });
+  }
+  onForm('p-otp', verify);
+  $('resend').onclick = function () {
+    call(null, 'requestOtp', [s.email], function (r) { goOtp(r); snack('New OTP sent.'); });
+  };
+  all('.change', function (b) { b.onclick = function () { if (!s.busy) { $('email').value = s.email; auth('email', 'email'); } }; });
+
+  // ---------------- 4-digit password keypad ----------------
+  var PIN = {
+    login: ['Enter password', function () { return 'for <b></b>'; }],
+    create: ['Create a password', function () { return 'Choose 4 digits. You will use them every time you login.'; }],
+    confirm: ['Confirm password', function () { return 'Enter the same 4 digits again.'; }]
+  };
+  function askPin(mode) {
+    s.mode = mode; s.pin = ''; drawPin();
+    auth('pin');
+    $('pin-title').textContent = PIN[mode][0];
+    $('pin-sub').innerHTML = PIN[mode][1]();
+    var b = $('pin-sub').querySelector('b'); if (b) b.textContent = s.email;
+    $('forgot').hidden = mode !== 'login';
+  }
+  function drawPin() {
+    all('#dots i', function (e) { e.className = Array.prototype.indexOf.call(e.parentNode.children, e) < s.pin.length ? 'on' : ''; });
+    $('dots').setAttribute('aria-label', s.pin.length + ' of 4 digits entered');
+  }
+  function pinError(m) {
+    s.pin = ''; drawPin(); error(m); buzz();
+    $('dots').classList.remove('shake'); void $('dots').offsetWidth; $('dots').classList.add('shake');
+  }
+  function press(k) {
+    if (s.busy) return;
+    buzz();
+    if (k === 'del') { s.pin = s.pin.slice(0, -1); return drawPin(); }
+    if (s.pin.length >= 4) return;
+    error(''); s.pin += k; drawPin();
+    if (s.pin.length === 4) setTimeout(pinDone, 140);
+  }
+  function pinDone() {
+    var p = s.pin;
+    if (p.length !== 4 || s.busy) return;
+    if (s.mode === 'create') { s.pin1 = p; return askPin('confirm'); }
+    if (s.mode === 'confirm' && p !== s.pin1) { askPin('create'); return pinError('Passwords did not match. Create it again.'); }
+    $('dots').classList.add('busy');
+    var stop = function (f) { return function (r) { $('dots').classList.remove('busy'); f(r); }; };
+    if (s.mode === 'login') call(null, 'login', [s.email, p], stop(enter), stop(pinError));
+    else call(null, 'createPassword', [s.reset, p], stop(enter), stop(pinError));
+  }
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].forEach(function (k) {
+    var b = document.createElement(k ? 'button' : 'span');
+    if (k === 'del') { b.innerHTML = icon('i-del'); b.className = 'plain'; b.setAttribute('aria-label', 'Delete digit'); }
+    else b.textContent = k;
+    if (k) { b.type = 'button'; b.onclick = function () { press(k); }; }
+    $('keys').appendChild(b);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && s.sheet) return closeSheet();
+    if ($('auth').hidden || panel !== 'pin') return;
+    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del');
+  });
+  $('forgot').onclick = function () {
+    $('dots').classList.add('busy');
+    call(null, 'requestOtp', [s.email], function (r) { $('dots').classList.remove('busy'); goOtp(r); },
+      function (m) { $('dots').classList.remove('busy'); error(m); });
+  };
+
+  // ---------------- Form ----------------
+  function initials(n) {
+    var w = n.replace(/[^A-Za-z\u0900-\u097F ]/g, ' ').trim().split(/\s+/);
+    return ((w[0] || '#')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+  }
+  function enter(r) {
+    if (s.owner && s.owner !== r.email) { clearForm(); s.hist = null; }
+    s.owner = s.email = r.email; s.token = r.token; s.pin = s.pin1 = s.reset = '';
+    store.set('exitFormEmail', r.email);
+    all('.mail', function (e) { e.textContent = r.email; });
+    $('me').textContent = initials(r.email.split('@')[0]);
+    fill(r);
+    screen(s.resume ? 'form' : 'home'); s.resume = false;
+    refresh();
+  }
+  /** Login, saved copy ya server: teeno se aaya data yahin lagta hai */
+  function fill(r) {
+    s.people = r.employees; s.divs = r.divisions; s.mails = r.notifiesTeam;
+    if (r.history) s.hist = r.history;
+    if (s.emp && s.people.indexOf(s.emp) === -1) setEmp('');
+    $('intro').textContent = r.notifiesTeam ? 'The team gets a mail to update their records.' : 'Fill the date of resignation and select the employee.';
+    if ($('tiles').children.length !== r.divisions.length) {
+      $('tiles').innerHTML = '';
+      r.divisions.forEach(function (d) {
+        var b = document.createElement('button');
+        b.className = 'tile'; b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = d;
+        b.innerHTML = (ART[d] ? '<svg class="art" viewBox="0 0 60 60" aria-hidden="true">' + ART[d] + '</svg>' : '') + '<span></span><span class="mark">' + icon('i-check') + '</span>';
+        b.querySelector('span').textContent = d;
+        b.onclick = function () { buzz(); setDiv(d); };
+        $('tiles').appendChild(b);
+      });
+    }
+    setDiv(s.div);
+    // Phone me copy, taki app agli baar turant khule (browser me save nahi hota)
+    var copy = native && JSON.stringify({ email: s.email, token: s.token, employees: s.people, divisions: s.divs, notifiesTeam: s.mails, history: s.hist });
+    if (copy && copy !== lastCopy) { store.set('session', copy); lastCopy = copy; }
+    drawHome();
+  }
+
+  // ---------------- Home ----------------
+  var loading = false, sending = false, lastCopy = '', freshAt = 0;
+  function refresh() {
+    if (!s.token || loading) return;
+    var t = s.token; loading = true; $('sync').textContent = 'Updating…';
+    server('home', [t], function (r) {
+      loading = false; $('sync').textContent = '';
+      if (t !== s.token) return;
+      freshAt = Date.now(); fill(r); upload();
+    }, function (m, off) {
+      loading = false; $('sync').textContent = '';
+      if (t !== s.token) return;
+      if (String(m).indexOf('SESSION_EXPIRED') !== -1) return expired();
+      $('sync').textContent = off ? 'Offline' : 'Not updated';
+      if (!s.hist) { s.hist = []; drawHome(); }
+    });
+  }
+
+  // Bina net ke bhari entries phone me rehti hain aur net aane par apne aap jati hain
+  function outbox(list) {
+    if (list) { store.set('outbox', list.length ? JSON.stringify(list) : ''); drawHome(); return list; }
+    try { return JSON.parse(store.get('outbox') || '[]'); } catch (e) { return []; }
+  }
+  function mine() { return outbox().filter(function (x) { return x.email === s.email; }); }
+  function drop(id) { outbox(outbox().filter(function (x) { return x.data.requestId !== id; })); }
+  function upload() {
+    if (sending || !s.token) return;
+    var x = mine().filter(function (i) { return !i.error; })[0];
+    if (!x) return;
+    var t = s.token; sending = true;
+    server('submitForm', [t, x.data], function (r) {
+      sending = false;
+      told(x, 'Exit recorded', x.data.employee + ' has been added to the exit records.');
+      if (s.hist && x.email === s.email) s.hist.unshift(entry(x));
+      drop(x.data.requestId);
+      if (r.mailFailed) snack('The mail to the team could not be sent. Please inform them.');
+      else if ($('done').hidden) snack(x.data.employee + ' uploaded.');
+      if (mine().some(function (i) { return !i.error; })) upload(); else refresh();
+    }, function (m, off) {
+      sending = false;
+      if (off) { $('sync').textContent = 'Offline'; return told(x, 'Saved on this phone', 'No internet right now. ' + x.data.employee + ' will upload by itself when the app is open and online.'); }
+      if (String(m).indexOf('SESSION_EXPIRED') !== -1) { if (t === s.token) expired(); return; }
+      outbox(outbox().map(function (i) { if (i.data.requestId === x.data.requestId) i.error = m; return i; }));
+      told(x, 'Not uploaded', m + ' Open it from Home to try again.');
+      upload();
+    });
+  }
+  /** Success screen khuli ho to wahin bata do ki upload hua ya nahi */
+  function told(x, title, text) {
+    if ($('done').hidden || x.data.requestId !== s.req0) return;
+    $('done-h').textContent = title; $('done-text').textContent = text;
+  }
+  function entry(x) { return { at: x.at, date: x.data.resignationDate, employee: x.data.employee, division: x.data.division, reason: x.data.reason }; }
+  function shortDate(v, o) { return /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(v + 'T00:00:00').toLocaleDateString('en-GB', o || { day: 'numeric', month: 'short', year: 'numeric' }) : v; }
+
+  var shown = 30, total = 0;
+  function drawHome() {
+    if ($('home').hidden) return;
+    var hist = s.hist || [], now = new Date(), wait = mine();
+    var month = hist.filter(function (e) { var d = new Date(e.at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+    $('n-month').textContent = s.hist ? month.length : '–';
+    $('n-label').textContent = 'added in ' + now.toLocaleDateString('en-GB', { month: 'long' });
+    $('n-div').innerHTML = '';
+    (s.divs || []).map(function (d) { return [d, hist.filter(function (e) { return e.division === d; }).length]; }).concat([['Total', hist.length]]).forEach(function (r) {
+      var tr = $('n-div').insertRow(); tr.insertCell().textContent = r[0]; tr.insertCell().textContent = s.hist ? r[1] : '–';
+    });
+    $('hq-box').hidden = hist.length < 6;
+    var w = $('hq-box').hidden ? [] : $('hq').value.toLowerCase().split(/\s+/).filter(Boolean);
+    var box = document.createDocumentFragment(), group = '', card;
+    function add(title, e, x) {
+      if (title !== group) {
+        group = title;
+        var p = document.createElement('p'); p.className = 'month'; p.textContent = title; box.appendChild(p);
+        card = document.createElement('div'); card.className = 'entries'; box.appendChild(card);
+      }
+      var b = document.createElement('button');
+      b.className = x ? (x.error ? 'fail' : 'wait') : '';
+      b.innerHTML = '<span class="ava"></span><span class="mid"><b></b><small></small></span><span class="tag"></span>';
+      if (x) b.firstChild.innerHTML = icon(x.error ? 'i-x' : 'i-clock'); else b.firstChild.textContent = initials(e.employee);
+      b.querySelector('b').textContent = e.employee;
+      b.querySelector('small').textContent = x ? (x.error ? 'Not uploaded. Tap to see why.' : 'Saved on phone, waiting to upload') : 'Resigned ' + shortDate(e.date);
+      b.querySelector('.tag').textContent = e.division;
+      b.onclick = function () { detail(e, x); };
+      card.appendChild(b);
+    }
+    if (!w.length) wait.forEach(function (x) { add('On this phone', entry(x), x); });
+    hist.filter(function (e) { if (!w.length) return true; var t = (e.employee + ' ' + e.division + ' ' + shortDate(e.date)).toLowerCase(); return w.every(function (k) { return t.indexOf(k) !== -1; }); })
+      .filter(function (e, i, a) { total = a.length; return i < shown; })
+      .forEach(function (e) { add(e.at ? new Date(e.at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Earlier', e); });
+    if (!group) {
+      var p = document.createElement('p'); p.className = 'empty';
+      p.textContent = !s.hist ? 'Loading your entries…' : w.length ? 'No entry matches your search.' : 'No exits yet. Tap New exit to add the first one.';
+      box.appendChild(p);
+    }
+    $('past').innerHTML = ''; $('past').appendChild(box);
+  }
+  function rows(id, list) {
+    $(id).innerHTML = '';
+    list.forEach(function (r) {
+      var d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd');
+      t.textContent = r[0]; v.textContent = r[1]; d.appendChild(t); d.appendChild(v); $(id).appendChild(d);
+    });
+  }
+  function detail(e, x) {
+    $('d-name').textContent = e.employee;
+    rows('d-list', [['Resignation date', shortDate(e.date, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })], ['Division', e.division], ['Reason of exit', e.reason || 'Not given'],
+      [x ? 'Filled on' : 'Submitted on', e.at ? new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : 'Not known']]
+      .concat(x && x.error ? [['Why it was not uploaded', x.error]] : []));
+    $('d-act').hidden = !(x && x.error);
+    if (x) {
+      $('d-del').onclick = function () { closeSheet(); drop(x.data.requestId); };
+      $('d-try').onclick = function () {
+        closeSheet(); outbox(outbox().map(function (i) { if (i.data.requestId === x.data.requestId) delete i.error; return i; })); upload();
+      };
+    }
+    openSheet('detail');
+  }
+  $('hq').addEventListener('input', function () { shown = 30; drawHome(); });
+  $('hbody').addEventListener('scroll', function () { if (shown < total && nearEnd(this)) { shown += 30; drawHome(); } }, { passive: true });
+  $('new').onclick = function () { buzz(); screen('form'); };
+  $('toHome').onclick = function () { if (!s.busy) screen('home'); };
+  $('goHome').onclick = function () { screen('home'); };
+  window.appResume = function () {
+    if (!s.token) return;
+    // Har baar server ko na chhede: 1 minute se purana ho tabhi
+    if (Date.now() - freshAt > 60000) refresh(); else upload();
+  };
+  window.addEventListener('online', function () { if (s.token) refresh(); });
+  setInterval(function () { if (native && !document.hidden) upload(); }, 30000);
+
+  function mark(id, on) { $(id).classList.toggle('ok', !!on); if (on) $(id).classList.remove('bad'); }
+  function niceDate(v) {
+    var d = new Date(v + 'T00:00:00');
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function setDate() { var v = $('date').value; $('date-val').textContent = v ? niceDate(v) : 'Select date'; mark('f-date', v); }
+  function setEmp(n) {
+    s.emp = n; $('emp-val').textContent = n || 'Search and select employee';
+    if (n) $('emp-ava').textContent = initials(n); else $('emp-ava').innerHTML = icon('i-user');
+    mark('f-emp', n);
+  }
+  function setDiv(d) {
+    s.div = d; mark('f-div', d);
+    all('.tile', function (b) { b.setAttribute('aria-checked', String(b.dataset.v === d)); });
+  }
+  function clearForm() { $('date').value = ''; setDate(); setEmp(''); setDiv(''); $('reason').value = ''; s.req = ''; $('body').scrollTop = 0; all('.f', function (f) { f.classList.remove('bad'); }); }
+  // Apna calendar: phone/browser ka calendar Google ke page ke andar block ho jata hai
+  var calY, calM;
+  function iso(y, m, d) { return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + d).slice(-2); }
+  function drawCal() {
+    var first = new Date(calY, calM, 1), days = new Date(calY, calM + 1, 0).getDate(), now = new Date(), html = '';
+    var today = iso(now.getFullYear(), now.getMonth(), now.getDate()), month = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    $('c-title').textContent = month;
+    'Sun Mon Tue Wed Thu Fri Sat'.split(' ').forEach(function (d) { html += '<span>' + d + '</span>'; });
+    for (var d = 1; d <= days; d++) {
+      var v = iso(calY, calM, d);
+      html += '<button type="button" data-d="' + v + '" aria-label="' + d + ' ' + month + '" class="' + (v === $('date').value ? 'sel' : v === today ? 'today' : '') + '"' +
+        (d === 1 ? ' style="grid-column:' + (first.getDay() + 1) + '"' : '') + '>' + d + '</button>';
+    }
+    $('c-grid').innerHTML = html;
+  }
+  function moveCal(n) {
+    var d = new Date(calY, calM + n, 1);
+    if (d.getFullYear() < 2000 || d.getFullYear() > 2099) return;
+    calY = d.getFullYear(); calM = d.getMonth(); drawCal();
+  }
+  function pickDate(v) { buzz(); $('date').value = v; setDate(); closeSheet(); }
+  function pickAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); pickDate(iso(d.getFullYear(), d.getMonth(), d.getDate())); }
+  $('open-cal').onclick = function () {
+    var v = $('date').value, d = v ? new Date(v + 'T00:00:00') : new Date();
+    calY = d.getFullYear(); calM = d.getMonth(); drawCal(); openSheet('cal');
+  };
+  $('c-prev').onclick = function () { moveCal(-1); };
+  $('c-next').onclick = function () { moveCal(1); };
+  $('c-grid').onclick = function (e) { var b = e.target.closest('button'); if (b) pickDate(b.dataset.d); };
+  $('c-today').onclick = function () { pickAgo(0); };
+  $('c-yest').onclick = function () { pickAgo(1); };
+
+  // ---------------- Sheets ----------------
+  function openSheet(id) { back = document.activeElement; s.sheet = id; $(id).classList.add('open'); $('scrim').classList.add('open'); }
+  function closeSheet() {
+    if (!s.sheet) return;
+    $(s.sheet).classList.remove('open'); $('scrim').classList.remove('open'); s.sheet = null;
+    document.activeElement.blur(); if (back) back.focus({ preventScroll: true });
+  }
+  $('scrim').onclick = function () { if (!s.busy) closeSheet(); };
+  all('[data-close]', function (b) { b.onclick = function () { if (!s.busy) closeSheet(); }; });
+
+  var hit = [], made = 0;
+  function people() {
+    var w = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+    hit = s.people.filter(function (n) { n = n.toLowerCase(); return w.every(function (x) { return n.indexOf(x) !== -1; }); });
+    made = 0; $('people').innerHTML = ''; $('people').scrollTop = 0;
+    if (hit.length) morePeople();
+    else { var p = document.createElement('p'); p.className = 'empty'; p.textContent = s.people.length ? 'No name matches your search.' : 'No employees are linked to your email ID.'; $('people').appendChild(p); }
+    $('count').textContent = hit.length + (hit.length === 1 ? ' employee' : ' employees');
+  }
+  // Ek baar me 30 naam, baaki scroll karne par: lambi list me bhi phone nahi atakta
+  function morePeople() {
+    var box = document.createDocumentFragment();
+    hit.slice(made, made + 30).forEach(function (n) {
+      var b = document.createElement('button'), a = document.createElement('span'), t = document.createElement('span');
+      a.className = 'ava'; a.textContent = initials(n); t.textContent = n;
+      b.appendChild(a); b.appendChild(t);
+      if (n === s.emp) { b.className = 'sel'; b.insertAdjacentHTML('beforeend', icon('i-check')); }
+      b.onclick = function () { buzz(); setEmp(n); closeSheet(); };
+      box.appendChild(b);
+    });
+    made += 30; $('people').appendChild(box);
+  }
+  function nearEnd(el) { return el.scrollTop + el.clientHeight > el.scrollHeight - 500; }
+  $('people').addEventListener('scroll', function () { if (made < hit.length && nearEnd(this)) morePeople(); }, { passive: true });
+  $('open-emp').onclick = function () { $('q').value = ''; people(); openSheet('emp'); };
+  $('q').addEventListener('input', people);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+
+  $('review').onclick = function () {
+    var miss = [['f-date', $('date').value], ['f-emp', s.emp], ['f-div', s.div]].filter(function (x) { $(x[0]).classList.toggle('bad', !x[1]); return !x[1]; });
+    if (miss.length) { buzz(); $('body').scrollTop = $(miss[0][0]).offsetTop - $('body').offsetTop - 16; return; }
+    rows('sum', [['Employee', s.emp], ['Resignation date', niceDate($('date').value)], ['Division', s.div], ['Reason of exit', $('reason').value.trim() || 'Not given']]);
+    openSheet('confirm');
+  };
+  var lastSent = '';
+  $('submit').onclick = function () {
+    var data = { resignationDate: $('date').value, employee: s.emp, division: s.div, reason: $('reason').value.trim() };
+    var key = JSON.stringify(data);
+    // Same details dubara bhejne par wahi ID jati hai, isliye entry do baar nahi hoti
+    if (!s.req || key !== lastSent) { s.req = Date.now().toString(36) + Math.random().toString(36).slice(2); lastSent = key; }
+    data.requestId = s.req;
+    function finish(title, text) {
+      closeSheet(); $('done-h').textContent = title; $('done-text').textContent = text;
+      clearForm(); buzz(); drawHome(); screen('done'); $('done-h').focus();
+    }
+    var at = Date.now();
+    // App: phone me save karke turant aage badho, upload peeche chalta rahe
+    if (native) {
+      outbox(outbox().concat({ email: s.email, at: at, data: data }));
+      if (outbox().some(function (x) { return x.data.requestId === data.requestId; })) {
+        s.req0 = data.requestId;
+        finish('Exit saved', 'Uploading ' + data.employee + ' to the exit records…');
+        return upload();
+      }
+    }
+    call(this, 'submitForm', [s.token, data], function (r) {
+      if (s.hist) s.hist.unshift(entry({ at: at, data: data }));
+      finish('Exit recorded', data.employee + ' has been added to the exit records.' + (r.mailFailed ? ' The mail to the team could not be sent, so please inform them.' : ''));
+      refresh();
+    });
+  };
+  $('another').onclick = function () { screen('form'); };
+  $('logout').onclick = function () {
+    if (s.busy) return;
+    var n = mine().length;
+    $('bye-text').textContent = n ? n + (n === 1 ? ' entry is' : ' entries are') + ' not uploaded yet. ' + (n === 1 ? 'It stays' : 'They stay') + ' on this phone and will upload when you login again.' : 'You will need your 4-digit password to login again.';
+    openSheet('bye');
+  };
+  $('bye-yes').onclick = function () {
+    server('logout', [s.token], function () {}, function () {});
+    closeSheet(); s.token = ''; s.resume = false; store.set('session', ''); lastCopy = ''; clearForm(); askPin('login');
+  };
+  if (native && native.version) {
+    $('ver').hidden = false; $('ver').innerHTML = 'Version ' + native.version() + ' &nbsp;·&nbsp; <b>Check for update</b>';
+    $('ver').onclick = function () { native.checkUpdate(); };
+  }
+
+  // Android ka back button: true = app ne sambhal liya
+  window.appBack = function () {
+    if (s.busy) return true;
+    if (s.sheet) { closeSheet(); return true; }
+    if (!$('done').hidden || !$('form').hidden) { screen('home'); return true; }
+    if (!$('auth').hidden && (panel === 'otp' || (panel === 'pin' && s.mode !== 'login'))) { $('email').value = s.email; auth('email'); return true; }
+    return false;
+  };
+
+  // Purane WebView me chhupi hui sheet ki wajah se page na khiske
+  $('app').addEventListener('scroll', function () { this.scrollTop = this.scrollLeft = 0; });
+
+  // ---------------- Start ----------------
+  var saved = null;
+  if (native) try { saved = JSON.parse(store.get('session') || 'null'); } catch (e) {}
+  if (native && !native.hasUrl()) auth('connect');
+  else if (saved && saved.token) enter(saved);       // login bana hua hai: seedha Home
+  else {
+    server('ping', [], function () {}, function () {}); // server ko pehle se jaga do
+    if ((s.email = store.get('exitFormEmail'))) askPin('login'); else auth('email');
+  }
+})();
+</script>
+</body>
+</html>

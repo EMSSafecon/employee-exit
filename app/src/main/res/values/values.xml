@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest">#0b4632</color>
+    <color name="leaf">#187a4f</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/forest</item>
+        <item name="android:colorPrimaryDark">@color/forest</item>
+        <item name="android:colorAccent">@color/leaf</item>
+        <item name="android:windowBackground">@color/forest</item>
+        <item name="android:statusBarColor">@color/forest</item>
+        <item name="android:navigationBarColor">@color/forest</item>
+    </style>
+</resources>
