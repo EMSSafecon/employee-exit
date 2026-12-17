@@ -14,7 +14,7 @@ const CONFIG = {
   EMPLOYEE_COLUMN: 'L',
   EMAIL_COLUMN: 'O',
   // Team view ke columns (isi tab se). Code ya naam me "Vacant" likha ho to wo jagah khali mani jati hai
-  TEAM_COLUMNS: { position: 'A', code: 'B', name: 'C', role: 'D', hq: 'E', division: 'F', state: 'G', head: 'H', joined: 'I', phone: 'J', mail: 'K', office: 'M' },
+  TEAM_COLUMNS: { position: 'A', code: 'B', name: 'C', role: 'D', hq: 'E', division: 'F', state: 'G', head: 'H', joined: 'I' },
 
   // Submission kahan save ho. ID khali '' = master spreadsheet me hi naya tab
   RESPONSE_SPREADSHEET_ID: '',
