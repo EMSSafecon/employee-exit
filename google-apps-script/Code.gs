@@ -13,6 +13,8 @@ const CONFIG = {
   MASTER_TAB: 'Resources Exc SD',
   EMPLOYEE_COLUMN: 'L',
   EMAIL_COLUMN: 'O',
+  // Team view ke columns (isi tab se). Code ya naam me "Vacant" likha ho to wo jagah khali mani jati hai
+  TEAM_COLUMNS: { position: 'A', code: 'B', name: 'C', role: 'D', hq: 'E', division: 'F', state: 'G', head: 'H', joined: 'I', phone: 'J', mail: 'K', office: 'M' },
 
   // Submission kahan save ho. ID khali '' = master spreadsheet me hi naya tab
   RESPONSE_SPREADSHEET_ID: '',
@@ -235,13 +237,16 @@ function logout(token) {
   });
 }
 
-/** Home screen: taaza employee list aur is user ki apni purani entries. */
+/** App ka saara data: employee list, purani entries, team, vacancy aur clearance. */
 function home(token) {
   const email = requireSession_(token);
-  return {
+  const out = {
     email: email, employees: employeesFor_(email), divisions: CONFIG.DIVISIONS,
-    notifiesTeam: !!CONFIG.TEAM_EMAILS, history: historyFor_(email)
+    notifiesTeam: !!CONFIG.TEAM_EMAILS, history: historyFor_(email), team: teamFor_(email)
   };
+  // Ek hi baar me sab kuch, taki app ko teen baar server na jana pade
+  try { out.clearance = clearanceFor_(email); } catch (e) { out.clearanceError = e.message; }
+  return out;
 }
 
 // ------------------------------- FORM ------------------------------------------
@@ -311,7 +316,10 @@ function tellTeam_(email, subject, rows) {
 
 /** Kinka clearance bharna baaki hai, kinka ho gaya, aur kaun OLD EMPLOYEE DATA me abhi nahi mila. */
 function clearance(token) {
-  const email = requireSession_(token);
+  return clearanceFor_(requireSession_(token));
+}
+
+function clearanceFor_(email) {
   let state = clearState_(email);
   // Koi na mila ho to 2 minute me ek baar sheet seedhi padho (shayad abhi joda gaya ho)
   const cache = CacheService.getScriptCache();
@@ -477,11 +485,21 @@ function uploadFile(token, file) {
   return { id: id, sign: hash_('file|' + email + '|' + id) };
 }
 
+/** [{n: 'Shawl', q: 2}] ko sheet ke liye "Shawl - 2" (ek line me ek) banata hai. Seedha text bhi chalta hai. */
+function itemsText_(v, label) {
+  if (!Array.isArray(v)) return String(v || '').trim().slice(0, 2000);
+  return v.slice(0, 100).map(function (x) {
+    const name = String(x && x.n || '').replace(/\s+/g, ' ').trim().slice(0, 100), qty = Number(x && x.q);
+    if (!name || !(qty > 0 && qty < 1e7)) throw new Error('Please enter item name and quantity in ' + label + '.');
+    return name + ' - ' + qty;
+  }).join('\n');
+}
+
 function submitClearance(token, data) {
   const email = requireSession_(token);
   data = data || {};
   const values = data.values || {};
-  const text = CLEAR_TEXT.map(function (f) { return String(values[f[0]] || '').trim().slice(0, 2000); });
+  const text = CLEAR_TEXT.map(function (f) { return itemsText_(values[f[0]], f[1]); });
   const yesNo = CLEAR_YESNO.map(function (f) {
     if (['Yes', 'No', 'NA'].indexOf(values[f[0]]) === -1) throw new Error('Please choose Yes, No or NA for ' + f[1] + '.');
     return values[f[0]];
@@ -556,6 +574,11 @@ function sendOtp_(email) {
 }
 
 function historyFor_(email) {
+  MEMO_.history = MEMO_.history || {};
+  return MEMO_.history[email] || (MEMO_.history[email] = readHistory_(email));
+}
+
+function readHistory_(email) {
   const sheet = getResponseSheet_();
   const last = sheet.getLastRow();
   if (last < 2) return [];
@@ -628,17 +651,26 @@ function getIndex_() {
 
 /** Master sheet ko ek hi baar me padh kar list cache me rakhta hai. Sheet me kuch likhta nahi. */
 function refreshIndex_() {
-  const index = {};
+  const index = {}, teams = {};
   readMaster_().forEach(function (r) {
     r.emails.forEach(function (m) {
-      if (!has_(index, m)) index[m] = [];
+      if (!has_(index, m)) { index[m] = []; teams[m] = { team: [], vacant: [] }; }
       if (r.employee) index[m].push(r.employee);
+      if (r.person) teams[m][r.vacant ? 'vacant' : 'team'].push(r.person);
     });
   });
   Object.keys(index).forEach(function (m) {
     index[m] = Array.from(new Set(index[m])).sort(function (a, b) { return a.localeCompare(b); });
   });
+  cachePut_('TEAM', teams);
   return cachePut_('IDX', index);
+}
+
+/** Is email ki team aur khali jagah */
+function teamFor_(email) {
+  let teams = cacheGet_('TEAM');
+  if (!teams) { refreshIndex_(); teams = MEMO_.TEAM; }
+  return has_(teams, email) ? teams[email] : { team: [], vacant: [] };
 }
 
 /** Sirf padhta hai. */
@@ -646,11 +678,27 @@ function readMaster_() {
   const sheet = findTab_(CONFIG.MASTER_SPREADSHEET_ID, CONFIG.MASTER_TAB);
   const last = sheet.getLastRow();
   if (last < 2) return [];
-  const a = colNumber_(CONFIG.EMPLOYEE_COLUMN), b = colNumber_(CONFIG.EMAIL_COLUMN), first = Math.min(a, b);
-  return sheet.getRange(2, first, last - 1, Math.abs(a - b) + 1).getDisplayValues().map(function (row) {
+  const cols = { employee: colNumber_(CONFIG.EMPLOYEE_COLUMN), emails: colNumber_(CONFIG.EMAIL_COLUMN) };
+  const fields = Object.keys(CONFIG.TEAM_COLUMNS);
+  fields.forEach(function (f) { cols['t_' + f] = colNumber_(CONFIG.TEAM_COLUMNS[f]); });
+  const nums = Object.keys(cols).map(function (k) { return cols[k]; });
+  const first = Math.min.apply(null, nums), width = Math.max.apply(null, nums) - first + 1;
+  const isVacant = function (v) { return /^vacan(t|cy)$/i.test(v); };
+  return sheet.getRange(2, first, last - 1, width).getDisplayValues().map(function (row) {
+    const get = function (k) { return row[cols[k] - first].trim(); };
+    const vacant = isVacant(get('t_code')) || isVacant(get('t_name'));
+    const person = {};
+    fields.forEach(function (f) {
+      const v = get('t_' + f);
+      person[f] = isVacant(v) ? '' : v;
+    });
+    // Khali jagah me division bhi "Vacant" hota hai, isliye POSITION ke aakhri hisse se lete hain
+    if (!person.division) person.division = (/-\s*([A-Za-z]+)\s*$/.exec(person.position) || ['', ''])[1].toUpperCase();
     return {
-      employee: row[a - first].trim(),
-      emails: row[b - first].toLowerCase().split(/[\s,;]+/).filter(function (m) { return m.indexOf('@') > 0; })
+      employee: isVacant(get('employee')) ? '' : get('employee'),
+      emails: get('emails').toLowerCase().split(/[\s,;]+/).filter(function (m) { return m.indexOf('@') > 0; }),
+      vacant: vacant,
+      person: vacant || person.code || person.name ? person : null
     };
   });
 }
