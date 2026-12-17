@@ -18,6 +18,14 @@ const CONFIG = {
   RESPONSE_SPREADSHEET_ID: '',
   RESPONSE_TAB: 'Exit Form Responses',
 
+  // Clearance form: employee code ki details yahan se aati hain (sirf padha jata hai)
+  OLD_SPREADSHEET_ID: '',            // khali '' = master spreadsheet
+  OLD_TAB: 'OLD EMPLOYEE DATA',
+  OLD_COLUMNS: { code: 'B', name: 'C', hq: 'E', joined: 'I', rsm: 'R', left: 'V', label: 'W' },
+  // label = wahi text jo Exit form ke Select Employee me aata hai (master ka column L)
+  CLEARANCE_TAB: 'Exit Clearance Responses',
+  FILES_FOLDER: 'Employee Exit Attachments',   // Drive me NOC aur baaki files ka folder
+
   // Submit hone par kis team ko mail jaye. Kai email comma se: 'hr@x.in,it@x.in'
   // Khali '' = koi mail nahi jayega
   TEAM_EMAILS: '',
@@ -34,6 +42,21 @@ const MAX_WRONG_TRIES = 5;
 const MAX_DEVICES = 5;           // ek email kitne phone/browser me login reh sakti hai
 const HISTORY_LIMIT = 500;
 var MEMO_ = {};
+
+// Clearance form ke khane: [key, sheet ka heading]
+const CLEAR_TEXT = [
+  ['giftsSubmitted', 'Details of Submitted Gifts'], ['giftsPending', 'Details of Pending Gifts'],
+  ['samplesSubmitted', 'Details of Submitted Sample'], ['samplesPending', 'Details of Pending Sample'],
+  ['cboPending', 'Pending Acknowledgement on CBO'], ['marketDue', 'Stockiest, Retailers, Market due'], ['advance', 'Advance amount']
+];
+const CLEAR_YESNO = [
+  ['workingBag', 'Working Bag Submitted'], ['travelBag', 'Travel Bag'], ['sampleBag', 'Sample Bag'], ['visualFolder', 'Visual Folder'],
+  ['literature', 'Literature & Leaflets'], ['laptop', 'Laptop'], ['mobile', 'Mobile'], ['sim', 'Sim'], ['noc', 'NOC submitted']
+];
+const CLEAR_HEADERS = ['Timestamp', 'Submitted By', 'Emp Code', 'Emp Name', 'Emp HQ', 'RSM Name', 'Joining Date', 'Left Date', 'Tenure in company']
+  .concat(CLEAR_TEXT.map(function (f) { return f[1]; }), CLEAR_YESNO.map(function (f) { return f[1]; }), ['NOC Attachment', 'Other Attachments']);
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const FILE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 const REFRESH_MINUTES = 10;      // employee list itni der me apne aap taaza hoti hai
 const RESPONSE_HEADERS = ['Timestamp', 'Email', 'Resignation Date', 'Employee', 'Division', 'Reason of Exit'];
 
@@ -42,6 +65,16 @@ function setup() {
   getSecret_();
   const emails = Object.keys(refreshIndex_()).length;
   getResponseSheet_();
+  getClearanceSheet_();
+  getFolder_();
+  try {
+    const old = refreshOld_();
+    console.log(CONFIG.OLD_TAB + ': ' + old.length + ' employees. Pehli row: ' + JSON.stringify(old[0] || 'khali'));
+    console.log('Column ' + CONFIG.OLD_COLUMNS.label + ' bhara hai: ' + old.filter(function (p) { return p.label; }).length + ' / ' + old.length);
+    if (!old.length) console.warn(CONFIG.OLD_TAB + ' me koi employee code nahi mila. OLD_COLUMNS check karein.');
+  } catch (e) {
+    console.error('CLEARANCE FORM NAHI CHALEGA: ' + e.message);
+  }
   // List pehle se taiyar rakhne wala timer. Purana hata kar ek hi rakhta hai.
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'warmUp') ScriptApp.deleteTrigger(t);
@@ -55,6 +88,7 @@ function setup() {
 /** Timer ise chalata hai. Kuch lautata nahi, taki list bahar se na dikhe. */
 function warmUp() {
   refreshIndex_();
+  try { refreshOld_(); } catch (e) { console.error(e.message); }
 }
 
 /** App khulte hi chalta hai, taki login ke waqt server taiyar mile. */
@@ -74,7 +108,8 @@ function doPost(e) {
   const api = {
     ping: ping,
     checkEmail: checkEmail, requestOtp: requestOtp, verifyOtp: verifyOtp,
-    createPassword: createPassword, login: login, logout: logout, home: home, submitForm: submitForm
+    createPassword: createPassword, login: login, logout: logout, home: home, submitForm: submitForm,
+    clearance: clearance, uploadFile: uploadFile, submitClearance: submitClearance
   };
   let out;
   try {
@@ -225,43 +260,258 @@ function submitForm(token, data) {
   if (CONFIG.DIVISIONS.indexOf(division) === -1) throw new Error('Please select a division.');
 
   // Network tootne par dubara bhejne se entry do baar na ho
-  const requestId = String(data.requestId || newToken_()).slice(0, 40);
-  const isNew = withLock_(function () {
-    const user = getUser_(email);
-    const done = user.reqs || [];
-    if (done.indexOf(requestId) !== -1) return false;
+  const isNew = once_(email, data.requestId, function () {
     const sheet = getResponseSheet_();
     const tz = sheet.getParent().getSpreadsheetTimeZone();
     sheet.appendRow([new Date(), email, Utilities.parseDate(date, tz, 'yyyy-MM-dd'),
       safeText_(employee), division, safeText_(reason)]);
+  });
+  if (!isNew) return { ok: true, mailFailed: false };
+
+  return {
+    ok: true,
+    mailFailed: !tellTeam_(email, 'Employee Exit - ' + employee + ' (' + division + ')', [
+      ['Employee', employee], ['Division', division], ['Resignation Date', date.split('-').reverse().join('/')], ['Reason of Exit', reason]
+    ])
+  };
+}
+
+/** fn ko ek requestId par sirf ek baar chalata hai. Pehle chal chuka ho to false. */
+function once_(email, requestId, fn) {
+  requestId = String(requestId || newToken_()).slice(0, 40);
+  return withLock_(function () {
+    const user = getUser_(email);
+    const done = user.reqs || [];
+    if (done.indexOf(requestId) !== -1) return false;
+    fn();
     SpreadsheetApp.flush();
     user.reqs = done.concat(requestId).slice(-40);
     saveUser_(email, user);
     return true;
   });
-  if (!isNew) return { ok: true, mailFailed: false };
+}
 
-  let mailFailed = false;
-  if (CONFIG.TEAM_EMAILS) {
-    try {
-      MailApp.sendEmail({
-        to: CONFIG.TEAM_EMAILS,
-        replyTo: email,
-        subject: 'Employee Exit - ' + employee + ' (' + division + ')',
-        body: 'Employee exit details:\n\n' +
-          'Employee: ' + employee + '\n' +
-          'Division: ' + division + '\n' +
-          'Resignation Date: ' + date.split('-').reverse().join('/') + '\n' +
-          'Reason of Exit: ' + (reason || '-') + '\n' +
-          'Submitted by: ' + email + '\n\n' +
-          'Please update your records accordingly.'
-      });
-    } catch (e) {
-      mailFailed = true;
-      console.error('Team mail failed: ' + e.message);
-    }
+/** Team ko mail. Mail fail ho to false (entry phir bhi save rehti hai). */
+function tellTeam_(email, subject, rows) {
+  if (!CONFIG.TEAM_EMAILS) return true;
+  try {
+    MailApp.sendEmail({
+      to: CONFIG.TEAM_EMAILS, replyTo: email, subject: subject,
+      body: rows.concat([['Submitted by', email]]).map(function (r) { return r[0] + ': ' + (r[1] || '-'); }).join('\n') +
+        '\n\nPlease update your records accordingly.'
+    });
+    return true;
+  } catch (e) {
+    console.error('Team mail failed: ' + e.message);
+    return false;
   }
-  return { ok: true, mailFailed: mailFailed };
+}
+
+// ------------------------------- CLEARANCE FORM --------------------------------
+
+/** Kinka clearance bharna baaki hai, kinka ho gaya, aur kaun OLD EMPLOYEE DATA me abhi nahi mila. */
+function clearance(token) {
+  const email = requireSession_(token);
+  let state = clearState_(email);
+  // Koi na mila ho to 2 minute me ek baar sheet seedhi padho (shayad abhi joda gaya ho)
+  const cache = CacheService.getScriptCache();
+  if (state.missing.length && !cache.get('OLD_RECHECK')) {
+    cache.put('OLD_RECHECK', '1', 120);
+    refreshOld_();
+    state = clearState_(email);
+  }
+  return state;
+}
+
+function clearState_(email) {
+  const doneCodes = {}, done = [];
+  const sheet = getClearanceSheet_(), last = sheet.getLastRow();
+  const rows = last < 2 ? [] : sheet.getRange(2, 1, last - 1, CLEAR_HEADERS.length).getValues();
+  const toIso = isoMaker_(sheet.getParent().getSpreadsheetTimeZone());
+  rows.forEach(function (r) {
+    doneCodes[key_(r[2])] = true;
+    if (cleanEmail_(r[1]) !== email) return;
+    const item = { at: r[0] instanceof Date ? r[0].getTime() : 0, code: String(r[2]), name: String(r[3]), hq: String(r[4]), rsm: String(r[5]),
+      joined: toIso(r[6]), left: toIso(r[7]), tenure: String(r[8]), values: {} };
+    CLEAR_TEXT.concat(CLEAR_YESNO).forEach(function (f, i) { item.values[f[0]] = String(r[9 + i]); });
+    item.nocFile = !!r[CLEAR_HEADERS.length - 2];
+    item.files = String(r[CLEAR_HEADERS.length - 1]).split('\n').filter(Boolean).length;
+    done.push(item);
+  });
+
+  const find = matcher_(getOld_()), people = {}, missing = [];
+  historyFor_(email).forEach(function (exit) {
+    const hits = find(exit);
+    if (!hits.length) { missing.push({ name: exit.employee, date: exit.date }); return; }
+    if (hits.some(function (p) { return doneCodes[key_(p.code)]; })) return;
+    hits.forEach(function (p) {
+      if (people[key_(p.code)]) return;
+      people[key_(p.code)] = { code: p.code, name: p.name, hq: p.hq, rsm: p.rsm, joined: p.joined, left: p.left,
+        tenure: tenure_(p.joined, p.left), resigned: exit.date, same: hits.length > 1 };
+    });
+  });
+  return { people: Object.keys(people).map(function (k) { return people[k]; }), done: done.reverse().slice(0, HISTORY_LIMIT), missing: missing };
+}
+
+/** Code ya naam ka sirf letters+numbers wala roop, taki space/dash ka farak na pade */
+function key_(v) {
+  return String(v === null || v === undefined ? '' : v).toUpperCase().replace(/[^A-Z0-9\u0900-\u097F]+/g, '');
+}
+
+/**
+ * Exit form me bhare employee ko OLD EMPLOYEE DATA se milata hai.
+ * Column W (label) me bilkul wahi text hota hai, isliye usi se milate hain.
+ * Jin rows me column W khali hai, sirf unke liye code ya naam se dhoondhte hain. Naam se milane par Left Date resignation ke
+ * aas-paas (60 din pehle se 180 din baad) honi chahiye, taki purana same naam na aa jaye.
+ */
+function matcher_(old) {
+  const byLabel = {}, byCode = {}, byName = {};
+  old.forEach(function (p) {
+    const l = key_(p.label);
+    if (l) {
+      if (!has_(byLabel, l)) byLabel[l] = {};
+      byLabel[l][key_(p.code)] = p;   // ek code do baar ho to neeche wali (nayi) row
+      return;
+    }
+    byCode[key_(p.code)] = p;   // ek code do baar ho to neeche wali (nayi) row
+    const n = key_(p.name);
+    if (n) (byName[n] = byName[n] || []).push(p);
+  });
+  return function (exit) {
+    const label = key_(exit.employee);
+    if (has_(byLabel, label)) return Object.keys(byLabel[label]).map(function (c) { return byLabel[label][c]; });
+    const words = exit.employee.split(/[^A-Za-z0-9\u0900-\u097F]+/).filter(Boolean);
+    for (let size = 3; size > 0; size--) {
+      for (let i = 0; i + size <= words.length; i++) {
+        const k = key_(words.slice(i, i + size).join(''));
+        if (/\d/.test(k) && k.length > 2 && has_(byCode, k)) return [byCode[k]];
+      }
+    }
+    const day = Date.parse(exit.date);
+    const tries = [exit.employee].concat(exit.employee.split(/[-\u2013|(),\/]/));
+    for (let t = 0; t < tries.length; t++) {
+      const k = key_(tries[t]);
+      if (!k || !has_(byName, k)) continue;
+      const seen = {};
+      const hits = byName[k].filter(function (p) {
+        const gap = (Date.parse(p.left) - day) / 864e5;
+        return isNaN(gap) || (gap >= -60 && gap <= 180);
+      }).filter(function (p) { return seen[key_(p.code)] ? false : (seen[key_(p.code)] = true); });
+      if (hits.length) return hits;
+    }
+    return [];
+  };
+}
+
+function getOld_() {
+  return cacheGet_('OLDW') || refreshOld_();
+}
+
+/** OLD EMPLOYEE DATA ko ek hi baar me padhta hai. Usme kuch likhta nahi. */
+function refreshOld_() {
+  const sheet = findTab_(CONFIG.OLD_SPREADSHEET_ID || CONFIG.MASTER_SPREADSHEET_ID, CONFIG.OLD_TAB);
+  const cols = {}, keys = Object.keys(CONFIG.OLD_COLUMNS);
+  keys.forEach(function (k) { cols[k] = colNumber_(CONFIG.OLD_COLUMNS[k]); });
+  const nums = keys.map(function (k) { return cols[k]; });
+  const first = Math.min.apply(null, nums), width = Math.max.apply(null, nums) - first + 1, last = sheet.getLastRow();
+  if (last < 2) return cachePut_('OLDW', []);
+  const toIso = isoMaker_(sheet.getParent().getSpreadsheetTimeZone());
+  return cachePut_('OLDW', sheet.getRange(2, first, last - 1, width).getValues().map(function (r) {
+    const get = function (k) { return r[cols[k] - first]; };
+    const text = function (k) { return String(get(k) === null ? '' : get(k)).trim(); };
+    return { code: text('code'), name: text('name'), hq: text('hq'), rsm: text('rsm'), joined: toIso(get('joined')), left: toIso(get('left')), label: text('label') };
+  }).filter(function (p) { return p.code && p.name; }));
+}
+
+/** Sheet ki date (ya 05/03/2024, 5-Mar-24 jaisa text) ko 2024-03-05 banata hai. Samajh na aaye to text waisa hi. */
+function isoMaker_(tz) {
+  const z = /([+-])(\d\d)(\d\d)/.exec(Utilities.formatDate(new Date(), tz, 'Z'));
+  const shift = z ? (z[1] === '-' ? -1 : 1) * (+z[2] * 60 + +z[3]) * 60000 : 0;
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  return function (v) {
+    if (v instanceof Date) return new Date(v.getTime() + shift + 3600e3).toISOString().slice(0, 10);
+    v = String(v === null || v === undefined ? '' : v).trim();
+    const m = /^(\d{1,2})[\s.\/-]+(\d{1,2}|[A-Za-z]{3,9})[\s.,\/-]+(\d{4}|\d{2})$/.exec(v);
+    if (!m) return v;
+    const mon = /\d/.test(m[2]) ? +m[2] : months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1;
+    const iso = (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + String(mon).padStart(2, '0') + '-' + m[1].padStart(2, '0');
+    return isNaN(Date.parse(iso)) ? v : iso;
+  };
+}
+
+function tenure_(from, to) {
+  if (!isRealDate_(from, 1950) || !isRealDate_(to, 1950) || from > to) return '';
+  const a = from.split('-').map(Number), b = to.split('-').map(Number);
+  let y = b[0] - a[0], m = b[1] - a[1], d = b[2] - a[2];
+  if (d < 0) { m--; d += new Date(Date.UTC(b[0], b[1] - 1, 0)).getUTCDate(); if (d < 0) d = 0; }
+  if (m < 0) { y--; m += 12; }
+  const part = function (n, w) { return n ? n + ' ' + w + (n === 1 ? '' : 's') : ''; };
+  return [part(y, 'year'), part(m, 'month'), part(d, 'day')].filter(Boolean).join(' ') || '0 days';
+}
+
+function getFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('FILES_FOLDER');
+  if (id) {
+    try {
+      const f = DriveApp.getFolderById(id);
+      if (!f.isTrashed()) return f;
+    } catch (e) { console.warn('Folder not found, making a new one: ' + e.message); }
+  }
+  const folder = DriveApp.createFolder(CONFIG.FILES_FOLDER);
+  props.setProperty('FILES_FOLDER', folder.getId());
+  return folder;
+}
+
+/** File chunte hi yahan aa jati hai, isliye Submit ke waqt intezaar nahi karna padta. */
+function uploadFile(token, file) {
+  const email = requireSession_(token);
+  file = file || {};
+  const ext = has_(FILE_TYPES, file.type) && FILE_TYPES[file.type];
+  if (!ext) throw new Error('Only photos and PDF files can be attached.');
+  const data = String(file.data || '');
+  if (!data || data.length > MAX_FILE_BYTES * 4 / 3 + 10) throw new Error('File is too big. The limit is 8 MB.');
+  const clean = function (v) { return String(v || '').replace(/[^\w .\u0900-\u097F-]+/g, ' ').trim().slice(0, 60); };
+  const name = [clean(file.code), file.kind === 'noc' ? 'NOC' : 'Attachment', clean(String(file.name || '').replace(/\.\w+$/, ''))].filter(Boolean).join(' - ') + '.' + ext;
+  const id = getFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(data), file.type, name)).getId();
+  return { id: id, sign: hash_('file|' + email + '|' + id) };
+}
+
+function submitClearance(token, data) {
+  const email = requireSession_(token);
+  data = data || {};
+  const values = data.values || {};
+  const text = CLEAR_TEXT.map(function (f) { return String(values[f[0]] || '').trim().slice(0, 2000); });
+  const yesNo = CLEAR_YESNO.map(function (f) {
+    if (['Yes', 'No', 'NA'].indexOf(values[f[0]]) === -1) throw new Error('Please choose Yes, No or NA for ' + f[1] + '.');
+    return values[f[0]];
+  });
+  const link = function (f) {
+    if (!f || !f.id || hash_('file|' + email + '|' + f.id) !== f.sign) throw new Error('An attachment is not valid. Please attach it again.');
+    return 'https://drive.google.com/file/d/' + f.id + '/view';
+  };
+  const noc = data.noc ? link(data.noc) : '';
+  if (values.noc === 'Yes' && !noc) throw new Error('Please attach the NOC.');
+  const files = (Array.isArray(data.files) ? data.files : []).slice(0, 10).map(link);
+
+  let p = null;
+  const isNew = once_(email, data.requestId, function () {
+    // Details phone se nahi, hamesha sheet se li jati hain
+    const state = clearState_(email), code = key_(data.code);
+    p = state.people.filter(function (x) { return key_(x.code) === code; })[0];
+    if (!p) throw new Error('Clearance for this employee code is already submitted, or the exit form is not filled.');
+    const sheet = getClearanceSheet_(), tz = sheet.getParent().getSpreadsheetTimeZone();
+    const day = function (v) { return isRealDate_(v, 1950) ? Utilities.parseDate(v, tz, 'yyyy-MM-dd') : safeText_(v); };
+    sheet.appendRow([new Date(), email, safeText_(p.code), safeText_(p.name), safeText_(p.hq), safeText_(p.rsm), day(p.joined), day(p.left), p.tenure]
+      .concat(text.map(safeText_), yesNo, [noc, files.join('\n')]));
+  });
+  if (!isNew) return { ok: true, mailFailed: false };
+  return {
+    ok: true,
+    mailFailed: !tellTeam_(email, 'Exit Clearance - ' + p.code + ' ' + p.name, [['Emp Code', p.code], ['Emp Name', p.name], ['Emp HQ', p.hq], ['RSM Name', p.rsm]]
+      .concat(CLEAR_TEXT.map(function (f, i) { return [f[1], text[i]]; }), CLEAR_YESNO.map(function (f, i) { return [f[1], yesNo[i]]; }),
+        [['NOC Attachment', noc], ['Other Attachments', files.join(' , ')]]))
+  };
 }
 
 // ------------------------------- HELPERS ---------------------------------------
@@ -343,24 +593,37 @@ function has_(obj, key) {
   return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
+/** Badi list ko chhota (zip) karke cache me rakhta/nikalta hai */
+function cachePut_(name, obj) {
+  const text = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(obj))).getBytes());
+  const values = {};
+  let n = 0;
+  for (let i = 0; i < text.length; i += 90000) values[name + '_' + n++] = text.slice(i, i + 90000);
+  values[name + '_N'] = String(n);
+  CacheService.getScriptCache().putAll(values, (REFRESH_MINUTES * 2 + 5) * 60);
+  return MEMO_[name] = obj;
+}
+
+function cacheGet_(name) {
+  if (MEMO_[name]) return MEMO_[name];   // ek request me ek hi baar padho
+  const cache = CacheService.getScriptCache();
+  const keys = [];
+  for (let i = 0, n = Number(cache.get(name + '_N') || 0); i < n; i++) keys.push(name + '_' + i);
+  if (!keys.length) return null;
+  const got = cache.getAll(keys);
+  if (!keys.every(function (k) { return got[k]; })) return null;
+  try {
+    const bytes = Utilities.base64Decode(keys.map(function (k) { return got[k]; }).join(''));
+    return MEMO_[name] = JSON.parse(Utilities.ungzip(Utilities.newBlob(bytes, 'application/x-gzip')).getDataAsString());
+  } catch (e) {
+    console.warn('Cache reload: ' + e.message);
+    return null;
+  }
+}
+
 /** { email: [employees] } - cache se, warna sheet se */
 function getIndex_() {
-  if (MEMO_.index) return MEMO_.index;   // ek request me ek hi baar padho
-  const cache = CacheService.getScriptCache();
-  const parts = Number(cache.get('IDX_N') || 0);
-  if (parts) {
-    const keys = [];
-    for (let i = 0; i < parts; i++) keys.push('IDX_' + i);
-    const got = cache.getAll(keys);
-    if (keys.every(function (k) { return got[k]; })) {
-      try {
-        const bytes = Utilities.base64Decode(keys.map(function (k) { return got[k]; }).join(''));
-        MEMO_.index = JSON.parse(Utilities.ungzip(Utilities.newBlob(bytes, 'application/x-gzip')).getDataAsString());
-        return MEMO_.index;
-      } catch (e) { console.warn('Cache reload: ' + e.message); }
-    }
-  }
-  return refreshIndex_();
+  return cacheGet_('IDX') || refreshIndex_();
 }
 
 /** Master sheet ko ek hi baar me padh kar list cache me rakhta hai. Sheet me kuch likhta nahi. */
@@ -375,23 +638,12 @@ function refreshIndex_() {
   Object.keys(index).forEach(function (m) {
     index[m] = Array.from(new Set(index[m])).sort(function (a, b) { return a.localeCompare(b); });
   });
-  const text = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(index))).getBytes());
-  const values = {};
-  let n = 0;
-  for (let i = 0; i < text.length; i += 90000) values['IDX_' + n++] = text.slice(i, i + 90000);
-  values.IDX_N = String(n);
-  CacheService.getScriptCache().putAll(values, (REFRESH_MINUTES * 2 + 5) * 60);
-  MEMO_.index = index;
-  return index;
+  return cachePut_('IDX', index);
 }
 
 /** Sirf padhta hai. */
 function readMaster_() {
-  const ss = SpreadsheetApp.openById(CONFIG.MASTER_SPREADSHEET_ID);
-  const want = CONFIG.MASTER_TAB.trim().toLowerCase();
-  const sheet = ss.getSheetByName(CONFIG.MASTER_TAB) ||
-    ss.getSheets().filter(function (s) { return s.getName().trim().toLowerCase() === want; })[0];
-  if (!sheet) throw new Error('Tab "' + CONFIG.MASTER_TAB + '" not found in master sheet.');
+  const sheet = findTab_(CONFIG.MASTER_SPREADSHEET_ID, CONFIG.MASTER_TAB);
   const last = sheet.getLastRow();
   if (last < 2) return [];
   const a = colNumber_(CONFIG.EMPLOYEE_COLUMN), b = colNumber_(CONFIG.EMAIL_COLUMN), first = Math.min(a, b);
@@ -407,32 +659,53 @@ function colNumber_(letters) {
   return letters.toUpperCase().split('').reduce(function (n, c) { return n * 26 + c.charCodeAt(0) - 64; }, 0);
 }
 
+function open_(id) {
+  MEMO_.books = MEMO_.books || {};
+  return MEMO_.books[id] || (MEMO_.books[id] = SpreadsheetApp.openById(id));
+}
+
+function findTab_(id, name) {
+  const ss = open_(id), want = name.trim().toLowerCase();
+  const sheet = ss.getSheetByName(name) ||
+    ss.getSheets().filter(function (s) { return s.getName().trim().toLowerCase() === want; })[0];
+  if (!sheet) throw new Error('Tab "' + name + '" not found in the sheet.');
+  return sheet;
+}
+
+function getResponseSheet_() {
+  return ownSheet_(CONFIG.RESPONSE_TAB, RESPONSE_HEADERS, 'RESPONSE_SHEET', { A: 'dd/mm/yyyy hh:mm:ss', C: 'dd/mm/yyyy' });
+}
+
+function getClearanceSheet_() {
+  return ownSheet_(CONFIG.CLEARANCE_TAB, CLEAR_HEADERS, 'CLEARANCE_SHEET', { A: 'dd/mm/yyyy hh:mm:ss', C: '@', G: 'dd/mm/yyyy', H: 'dd/mm/yyyy' });
+}
+
 /**
  * Sirf hamara apna tab lautata hai. Tab na ho to sabse aakhir me naya banata hai.
  * Isi naam ka koi aur tab pehle se ho to use chhuta nahi, error deta hai.
  */
-function getResponseSheet_() {
+function ownSheet_(tab, headers, propName, formats) {
   const props = PropertiesService.getScriptProperties();
   const ssId = CONFIG.RESPONSE_SPREADSHEET_ID || CONFIG.MASTER_SPREADSHEET_ID;
-  const ss = SpreadsheetApp.openById(ssId);
-  let sheet = ss.getSheetByName(CONFIG.RESPONSE_TAB);
+  const ss = open_(ssId);
+  let sheet = ss.getSheetByName(tab);
   if (sheet) {
     const mine = ssId + '|' + sheet.getSheetId();
-    if (props.getProperty('RESPONSE_SHEET') === mine) return sheet;
-    const head = sheet.getRange(1, 1, 1, RESPONSE_HEADERS.length).getDisplayValues()[0];
-    if (head.join('|') !== RESPONSE_HEADERS.join('|')) {
-      throw new Error('Tab "' + CONFIG.RESPONSE_TAB + '" already has other data. Please set a different RESPONSE_TAB name.');
+    if (props.getProperty(propName) === mine) return sheet;
+    const head = sheet.getRange(1, 1, 1, headers.length).getDisplayValues()[0];
+    if (head.join('|') !== headers.join('|')) {
+      throw new Error('Tab "' + tab + '" already has other data. Please set a different tab name.');
     }
-    props.setProperty('RESPONSE_SHEET', mine);
+    props.setProperty(propName, mine);
     return sheet;
   }
-  sheet = ss.insertSheet(CONFIG.RESPONSE_TAB, ss.getSheets().length);
-  sheet.appendRow(RESPONSE_HEADERS);
-  sheet.getRange('A1:F1').setFontWeight('bold').setBackground('#4caf50').setFontColor('#ffffff');
-  sheet.getRange('A2:A').setNumberFormat('dd/mm/yyyy hh:mm:ss');
-  sheet.getRange('C2:C').setNumberFormat('dd/mm/yyyy');
+  sheet = ss.insertSheet(tab, ss.getSheets().length);
+  if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+  sheet.appendRow(headers);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#4caf50').setFontColor('#ffffff');
+  Object.keys(formats).forEach(function (c) { sheet.getRange(c + '2:' + c).setNumberFormat(formats[c]); });
   sheet.setFrozenRows(1);
-  props.setProperty('RESPONSE_SHEET', ssId + '|' + sheet.getSheetId());
+  props.setProperty(propName, ssId + '|' + sheet.getSheetId());
   return sheet;
 }
 
@@ -461,11 +734,11 @@ function newToken_() {
   return Utilities.getUuid().replace(/-/g, '');
 }
 
-function isRealDate_(s) {
+function isRealDate_(s, minYear) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return false;
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return +m[1] >= 2000 && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+  return +m[1] >= (minYear || 2000) && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 
 /** Text ko sheet me formula banne se rokta hai */
