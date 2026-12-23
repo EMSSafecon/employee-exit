@@ -1,4 +1,4 @@
-# Employee Exit: setup
+# EMS (Employee Management System): setup
 
 ## 1. Google Apps Script (pehle ye karein)
 1. Apni script me `google-apps-script/Code.gs` aur `google-apps-script/Index.html` ka naya code paste karein, save karein.
@@ -13,7 +13,7 @@
    `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `SHEET_API_URL`.
    Ye Trip Tracker wale secrets se alag hain.
 3. Is folder ke andar ki saari files upload karein, `.github` folder bhi. **Commit** karein.
-4. **Actions** me hara tick aane par **Releases** me `EmployeeExit.apk` milegi. Staff ko yahi APK dein.
+4. **Actions** me hara tick aane par **Releases** me `EMS.apk` milegi. Staff ko yahi APK dein.
 
 `SIGNING-SECRETS.txt` repo me kabhi upload na karein. Uska backup rakhein, uske bina update install nahi hoga.
 
@@ -28,3 +28,22 @@
 - Details `OLD EMPLOYEE DATA` se aati hain. Column badle to `Code.gs` me `OLD_COLUMNS` badlein.
 - Data **Exit Clearance Responses** tab me, aur files Drive ke folder **Employee Exit Attachments** me jaati hain.
   Files private rehti hain. Jise dekhni hon use wo folder share karein.
+
+## 5. Admin login
+1. `Code.gs` me upar `CONFIG` ke andar `ADMIN_EMAILS: ''` me admin ki email likhein, jaise `ADMIN_EMAILS: 'hr@company.com'`.
+   Kai admin ho to comma se: `'hr@company.com,director@company.com'`. Ye email sheet me daalne ki zaroorat nahi.
+2. **setup** Run karein. Log me `Admin login: ...` dikhna chahiye. Phir **Manage deployments > Edit > New version > Deploy**.
+3. App ya link me usi email se login karein. Pehli baar OTP aayega, phir 4 digit ka password banega.
+
+- **Logins:** har login ke employees ki ginti. Naam par tap karne se uske Employees, Vacant, Exits aur Clearance.
+- **Notifications:** kisi bhi login se bhari nayi exit ya clearance. App khuli ho to 1 minute me, phone band ho to
+  notification lagbhag 15 minute me (Android battery bachane ke liye kabhi der bhi karta hai).
+  Phone notification sirf nayi APK me aati hai. Browser me sirf page khula hone par dikhega.
+- Mail bhi chahiye to `ADMIN_MAIL: true` karein.
+- Admin sirf dekh sakta hai. Kisi aur ke login se form nahi bhar sakta.
+- Admin hatana ho to `ADMIN_EMAILS` se email hata kar New version karein.
+
+## 6. Column O aur Q
+- Email pehle column O me dekhi jati hai. O me kahin bhi mile to data sirf O ke hisab se aata hai.
+- O me kahin na mile aur Q me ho to data Q ke hisab se aata hai.
+- Column badalna ho to `EMAIL_COLUMN` aur `EMAIL_COLUMN_2` badlein.

@@ -104,7 +104,7 @@ final class Updater {
                             try {
                                 act.startActivity(new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES", Uri.parse("package:" + act.getPackageName())));
                             } catch (RuntimeException e) {
-                                toast(act, "Open Settings and allow Employee Exit to install apps.");
+                                toast(act, "Open Settings and allow EMS to install apps.");
                             }
                         }
                     })
@@ -204,7 +204,7 @@ final class Updater {
 
     private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setRequestProperty("User-Agent", "EmployeeExit");
+        c.setRequestProperty("User-Agent", "EMS");
         c.setConnectTimeout(20000);
         c.setReadTimeout(30000);
         if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());

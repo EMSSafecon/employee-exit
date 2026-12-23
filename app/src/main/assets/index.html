@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Employee Exit</title>
+<title>EMS - Employee Management System</title>
 <style>@font-face{font-family:'Figtree Variable';src:url(figtree.woff2) format('woff2');font-weight:300 900;font-display:block}</style>
 <style>
   :root {
@@ -33,7 +33,7 @@
   .hero { position: relative; flex: 1 1 0; min-height: 96px; overflow: hidden; color: #fff; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end; }
   .hero .arches { position: absolute; right: -58px; bottom: -2px; height: 112%; max-height: 350px; width: auto; }
   .brand { position: relative; max-width: 62%; }
-  .brand b { display: block; font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+  .brand b { display: block; font-size: 32px; line-height: 1.08; font-weight: 800; letter-spacing: -.03em; }
   .brand span { display: block; margin-top: 8px; color: #b9d8c9; font-size: 15px; }
   .panel { flex: none; background: #fff; border-radius: 28px 28px 0 0; padding: 28px 24px 24px; max-height: 88%; overflow-y: auto; }
   .panel p.sub { color: var(--soft); margin-top: 6px; overflow-wrap: anywhere; }
@@ -144,6 +144,72 @@
   .btn.red { background: var(--bad); }
   #done .btn.line { background: transparent; color: #fff; margin-top: 8px; }
 
+  /* ---- Tabs ---- */
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 68px; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid var(--line); }
+  .tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  .tabs button:focus-visible { outline-offset: -4px; }
+  .tabs i { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+  .tabs [aria-current=page] { color: var(--forest); font-weight: 750; } .tabs [aria-current=page] i { background: var(--mint); }
+  .tabs em { position: absolute; left: 50%; top: 5px; margin-left: 10px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--gold); color: #332300; font-style: normal; font-size: 12px; font-weight: 750; line-height: 20px; text-align: center; }
+  #home, #clr, #team, #acct, #adm, #news { padding-bottom: 68px; }
+  .entries .none .ava { background: #eef1ef; color: var(--soft); } .entries .ok .ava { background: var(--forest); color: #fff; }
+  .note { color: var(--soft); font-size: 14px; padding: 0 4px 8px; }
+  .rowbtn { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 0 16px; margin-bottom: 10px; text-align: left; font-weight: 600; }
+  .rowbtn .ico { color: var(--leaf); } .rowbtn small { margin-left: auto; color: var(--soft); font-weight: 500; font-size: 14px; }
+  .rowbtn.out, .rowbtn.out .ico { color: var(--bad); }
+
+  /* ---- Admin ---- */
+  #adm .bar { padding-bottom: 24px; } #adm .stats { margin: 16px 2px 0; }
+  .quad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .quad button { min-width: 0; color: #fff; background: rgba(255,255,255,.1); border-radius: 16px; padding: 12px 4px 10px; text-align: center; }
+  .quad b { display: block; font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .quad span { display: block; margin-top: 6px; font-size: 13px; color: #b9d8c9; }
+  .quad [aria-pressed=true] { background: var(--gold); color: #332300; } .quad [aria-pressed=true] span { color: #4d3a00; }
+  .entries .num { flex: none; min-width: 48px; text-align: center; font-size: 17px; font-weight: 750; color: var(--forest); background: var(--mint); border-radius: 12px; padding: 7px 8px; font-variant-numeric: tabular-nums; }
+  .entries .tag.new { background: var(--gold); color: #332300; }
+  @media (max-width: 350px) { .quad { gap: 6px; } .quad span { font-size: 12px; letter-spacing: -.02em; } }
+  .who2 { min-width: 0; } .bar .who2 p { margin-top: 2px; overflow-wrap: anywhere; }
+
+  /* ---- Clearance form ---- */
+  .sec { font-size: 18px; font-weight: 750; padding: 0 4px; margin: 30px 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .sec:first-child { margin-top: 0; }
+  .items { background: #fff; border-radius: 18px; padding: 4px 8px 8px 16px; box-shadow: 0 1px 2px rgba(11,70,50,.08); }
+  .items .it { display: flex; align-items: center; border-bottom: 1px solid var(--line); min-height: 50px; }
+  .it .tx { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 50px; text-align: left; }
+  .it .tx span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .it .tx b { flex: none; min-width: 48px; text-align: center; background: var(--mint); color: var(--forest); border-radius: 10px; padding: 5px 10px; font-variant-numeric: tabular-nums; }
+  .it > button:last-child { width: 44px; height: 44px; display: grid; place-items: center; color: var(--soft); flex: none; }
+  .addrow { display: grid; grid-template-columns: 1fr 76px 48px; gap: 8px; padding-top: 8px; margin-left: -8px; }
+  .addrow input { width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 12px; background: #fff; min-width: 0; }
+  .addrow input:focus { outline: none; border-color: var(--leaf); } .addrow input.bad { border-color: var(--bad); }
+  .addrow input:last-of-type { text-align: center; padding: 0 6px; }
+  .addrow button { height: 48px; border-radius: 14px; background: #187a4f; color: #fff; display: grid; place-items: center; }
+  .cap em { float: right; font-style: normal; font-weight: 500; font-size: 14px; color: var(--soft); }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .duo button { text-align: left; color: #fff; background: rgba(255,255,255,.1); border-radius: 20px; padding: 14px 16px; border: 2px solid transparent; }
+  .duo b { display: block; font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.03em; } .duo span { display: block; margin-top: 6px; font-size: 14.5px; color: #b9d8c9; }
+  .duo [aria-pressed=true] { background: var(--gold); color: #332300; } .duo [aria-pressed=true] span { color: #4d3a00; }
+  .facts { background: #fff; border-radius: 18px; margin: 10px 0 0; padding: 6px 16px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .facts div { padding: 9px 0; border: 0; } .facts .wide { grid-column: 1 / -1; }
+  .f .cap { display: block; font-size: 15px; font-weight: 650; padding: 0 4px; margin-bottom: 7px; }
+  #cform textarea { min-height: 56px; } #cform .f { margin-bottom: 16px; }
+  .yn { background: #fff; border-radius: 18px; padding: 4px 16px; }
+  .yn > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .yn > div:last-child { border: 0; } .yn > div > span { font-weight: 600; min-width: 0; }
+  .yn .bad > span { color: var(--bad); }
+  .seg { flex: none; display: grid; grid-template-columns: repeat(3, 48px); background: var(--bg); border-radius: 12px; padding: 3px; }
+  .seg button { height: 40px; border-radius: 10px; font-size: 14.5px; font-weight: 650; color: var(--soft); }
+  .seg [aria-checked=true] { background: var(--forest); color: #fff; } .seg [aria-checked=true][data-v=No] { background: var(--bad); } .seg [aria-checked=true][data-v=NA] { background: #55665d; }
+  .files { margin-top: 10px; }
+  .file { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 8px 8px 8px 16px; margin-bottom: 8px; min-height: 60px; }
+  .file div { flex: 1; min-width: 0; } .file b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file small { color: var(--soft); font-size: 14px; } .file.bad small, .file.bad > .ico { color: var(--bad); } .file > .ico { color: var(--leaf); }
+  .file > button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--soft); flex: none; }
+  .file > button.again { width: auto; padding: 0 8px; color: #146b45; font-weight: 650; }
+  .attach { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border-radius: 16px; border: 1.5px dashed #9dbcab; color: #146b45; font-weight: 650; overflow: hidden; }
+  .attach input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; cursor: pointer; }
+  .attach:focus-within { outline: 3px solid var(--gold); } .attach.bad { border-color: var(--bad); color: var(--bad); }
+
   /* ---- Bottom sheets ---- */
   .scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(6,32,22,.55); opacity: 0; visibility: hidden; transition: .25s; z-index: 10; }
   .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: #fff; border-radius: 28px 28px 0 0; padding: 10px 20px 20px; transform: translateY(102%); visibility: hidden; will-change: transform; contain: layout paint; transition: transform .22s cubic-bezier(.2,.85,.25,1), visibility .22s; display: flex; flex-direction: column; max-height: 92%; }
@@ -192,7 +258,7 @@
   .snack { position: absolute; left: 16px; right: 16px; bottom: 100px; z-index: 20; background: #1b2d24; color: #fff; padding: 14px 18px; border-radius: 16px; font-weight: 550; font-size: 15px; transform: translateY(20px); opacity: 0; visibility: hidden; transition: .22s; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   .snack.open { transform: none; opacity: 1; visibility: visible; }
 
-  @media (max-height: 640px) { .keys button { height: 48px; } .panel { padding-top: 20px; padding-bottom: 14px; } .dots { margin-top: 16px; } .brand b { font-size: 26px; } .bar h1 { margin-top: 12px; } }
+  @media (max-height: 640px) { .keys button { height: 48px; } .panel { padding-top: 20px; padding-bottom: 14px; } .dots { margin-top: 16px; } .brand b { font-size: 23px; } .bar h1 { margin-top: 12px; } }
   @media (max-height: 460px) { .hero { display: none; } .panel { max-height: none; flex: 1; border-radius: 0; } .bar h1, .bar p { display: none; } }
   @media (min-width: 560px) and (min-height: 700px) { body { background: #dce9e1; } .app { height: calc(100% - 48px); max-height: 860px; margin-top: 24px; border-radius: 32px; } }
   @media (prefers-reduced-motion: reduce) { *, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } .btn.busy::after { animation-duration: 1.4s !important; } }
@@ -211,6 +277,12 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4.500M11 5.500 4.500 12l6.500 6.500"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4.500" width="14" height="16" rx="3"/><path d="M9 3v3M15 3v3M8.800 11h6.400M8.800 15.500h4"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.400 3-5 6.200-5s5.600 1.600 6.200 5M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.800 14.900c1.900.7 3 2.200 3.400 4.600"/></symbol>
+  <symbol id="i-seat" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" stroke-dasharray="3 3"/><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6" stroke-dasharray="3 3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.500 12 4l8 4.500v7.500L12 20.500 4 16zM4 8.500l8 4.500 8-4.500M12 13v7.500"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.500-7.800 7.800a5 5 0 0 1-7.100-7.100l8.200-8.200a3.300 3.300 0 0 1 4.700 4.700l-8 8a1.700 1.700 0 0 1-2.400-2.400l7.200-7.200"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10M10 20a2.200 2.200 0 0 0 4 0"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 5h9a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-6.500-7zM11.500 9.500l5 5m0-5-5 5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700l1.500-1.500"/></symbol>
 </svg>
@@ -227,7 +299,7 @@
         <path d="M72 380V170a78 78 0 0 1 50-72.800V380z" fill="#fff"/>
         <circle cx="108" cy="262" r="5" fill="#0b4632"/>
       </svg>
-      <div class="brand"><b>Employee Exit</b><span>Resignation records, 2026</span></div>
+      <div class="brand"><b>Employee Management System</b></div>
     </div>
 
     <form class="panel" id="p-connect" novalidate hidden>
@@ -273,8 +345,8 @@
   <!-- Home -->
   <section class="screen" id="home" hidden>
     <header class="bar">
-      <div class="who"><span class="ava" id="me"></span><div><small>Logged in as</small><strong class="mail"></strong></div>
-        <button class="round" id="logout" aria-label="Logout"><svg class="ico"><use href="#i-out"/></svg></button></div>
+      <div class="who"><span class="ava" id="me"></span><div><small>Employee Management System</small><strong class="mail"></strong></div>
+      </div>
       <div class="stats"><div><b id="n-month">0</b><span id="n-label"></span></div><table id="n-div"></table></div>
       <button class="btn gold" id="new"><svg class="ico"><use href="#i-plus"/></svg>New exit</button>
     </header>
@@ -282,9 +354,109 @@
       <div class="lhead"><h2>Past exits</h2><span id="sync" aria-live="polite"></span></div>
       <div class="box" id="hq-box" hidden><svg class="ico"><use href="#i-search"/></svg><input id="hq" type="search" autocomplete="off" spellcheck="false" placeholder="Search past exits" aria-label="Search past exits"></div>
       <div id="past"></div>
-      <button class="ver" id="ver" hidden></button>
     </div>
   </section>
+
+  <!-- Clearance -->
+  <section class="screen" id="clr" hidden>
+    <header class="bar">
+      <h1 style="margin:0">Clearance</h1>
+      <div class="stats" style="margin-top:16px"><div><b id="k-wait">–</b><span>to be filled</span></div><table><tr><td>Completed</td><td id="k-done">–</td></tr><tr><td>Code not found</td><td id="k-miss">–</td></tr></table></div>
+      <button class="btn gold" id="newClr"><svg class="ico"><use href="#i-plus"/></svg>Fill clearance</button>
+    </header>
+    <div class="body" id="cbody">
+      <div class="lhead"><h2>Exited employees</h2><span id="ksync" aria-live="polite"></span></div>
+      <div class="box" id="kq-box" style="margin-top:12px;height:50px;border-color:transparent" hidden><svg class="ico"><use href="#i-search"/></svg><input id="kq" type="search" autocomplete="off" spellcheck="false" placeholder="Search code or name" aria-label="Search code or name"></div>
+      <div id="klist"></div>
+    </div>
+  </section>
+
+  <!-- Clearance form -->
+  <section class="screen" id="cform" hidden>
+    <header class="bar"><div class="fhead"><button class="round" id="toClr" aria-label="Back to clearance"><svg class="ico"><use href="#i-back"/></svg></button><h1>Exit clearance</h1></div></header>
+    <div class="body" id="fbody">
+      <h2 class="sec">Employee</h2>
+      <div class="f" id="f-code" style="margin:0">
+        <button class="pick" id="open-code" aria-haspopup="dialog"><span class="ava" id="code-ava"><svg class="ico"><use href="#i-user"/></svg></span><span class="val" id="code-val">Search employee code</span><svg class="ico"><use href="#i-down"/></svg></button>
+        <p class="why">Select an employee code.</p>
+      </div>
+      <dl class="facts" id="facts" hidden></dl>
+      <h2 class="sec">Gifts and samples</h2><div id="t-gifts"></div>
+      <h2 class="sec">Dues</h2><div id="t-dues"></div>
+      <h2 class="sec">Items returned</h2><div class="yn" id="y-items"></div>
+      <h2 class="sec">NOC and attachments</h2><div class="yn" id="y-nocbox"></div>
+      <div class="files" id="noc-files"></div>
+      <div class="attach" id="noc-add"><svg class="ico"><use href="#i-clip"/></svg><span>Attach NOC</span><input type="file" id="noc-in" accept="image/*,application/pdf" aria-label="Attach NOC"></div>
+      <div class="files" id="oth-files"></div>
+      <div class="attach" id="oth-add"><svg class="ico"><use href="#i-plus"/></svg><span>Add other attachment</span><input type="file" id="oth-in" accept="image/*,application/pdf" multiple aria-label="Add other attachment"></div>
+    </div>
+    <div class="foot"><button class="btn" id="creview">Review and submit</button></div>
+  </section>
+
+  <!-- Team -->
+  <section class="screen" id="team" hidden>
+    <header class="bar">
+      <h1 style="margin:0">My team</h1>
+      <div class="duo"><button id="v-team" aria-pressed="true"><b id="n-team">–</b><span>Team members</span></button><button id="v-vac" aria-pressed="false"><b id="n-vac">–</b><span>Vacant positions</span></button></div>
+    </header>
+    <div class="body" id="tbody">
+      <div class="box" style="height:50px;border-color:transparent"><svg class="ico"><use href="#i-search"/></svg><input id="tq" type="search" autocomplete="off" spellcheck="false" placeholder="Search name, code or HQ" aria-label="Search team"></div>
+      <div id="tlist"></div>
+    </div>
+  </section>
+
+  <!-- Admin: sabhi login -->
+  <section class="screen" id="adm" hidden>
+    <header class="bar">
+      <p style="margin:0 0 4px">Employee Management System</p>
+      <h1 style="margin:0">All logins</h1>
+      <div class="stats"><div><b id="g-team">–</b><span>employees in all</span></div><table id="g-tab"></table></div>
+    </header>
+    <div class="body" id="gbody">
+      <div class="lhead"><h2 id="g-n">Logins</h2><span id="gsync" aria-live="polite"></span></div>
+      <div class="box" style="margin-top:12px;height:50px;border-color:transparent"><svg class="ico"><use href="#i-search"/></svg><input id="gq" type="search" autocomplete="off" spellcheck="false" placeholder="Search login name or email" aria-label="Search login name or email"></div>
+      <div id="glist"></div>
+    </div>
+  </section>
+
+  <!-- Admin: ek login ka data -->
+  <section class="screen" id="one" hidden>
+    <header class="bar">
+      <div class="fhead"><button class="round" id="toAdm" aria-label="Back to all logins"><svg class="ico"><use href="#i-back"/></svg></button><div class="who2"><h1 id="o-name"></h1><p id="o-mail"></p></div></div>
+      <div class="quad" id="o-tabs"><button data-v="team"><b></b><span>Employees</span></button><button data-v="vacant"><b></b><span>Vacant</span></button><button data-v="exits"><b></b><span>Exits</span></button><button data-v="clr"><b></b><span>Clearance</span></button></div>
+    </header>
+    <div class="body" id="obody">
+      <p class="note" id="o-note"></p>
+      <div class="box" style="height:50px;border-color:transparent"><svg class="ico"><use href="#i-search"/></svg><input id="oq" type="search" autocomplete="off" spellcheck="false" placeholder="Search name, code or HQ" aria-label="Search name, code or HQ"></div>
+      <div id="olist"></div>
+    </div>
+  </section>
+
+  <!-- Admin: notifications -->
+  <section class="screen" id="news" hidden>
+    <header class="bar"><h1 style="margin:0 0 4px">Notifications</h1><p>New exits and clearances from every login.</p></header>
+    <div class="body" id="nbody"><div id="nlist"></div></div>
+  </section>
+
+  <!-- Account -->
+  <section class="screen" id="acct" hidden>
+    <header class="bar"><h1 style="margin:0 0 4px">Account</h1><p class="mail" style="overflow-wrap:anywhere"></p></header>
+    <div class="body">
+      <button class="rowbtn" id="a-role" hidden><svg class="ico"><use href="#i-team"/></svg><span></span></button>
+      <button class="rowbtn" id="a-sync"><svg class="ico"><use href="#i-clock"/></svg>Refresh data<small id="a-when"></small></button>
+      <button class="rowbtn" id="ver" hidden><svg class="ico"><use href="#i-down"/></svg>Check for update<small id="vno"></small></button>
+      <button class="rowbtn out" id="logout"><svg class="ico"><use href="#i-out"/></svg>Log out</button>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="Main menu" hidden>
+    <button data-tab="adm" hidden><i><svg class="ico"><use href="#i-team"/></svg></i>Logins</button>
+    <button data-tab="news" hidden><i><svg class="ico"><use href="#i-bell"/></svg></i>Notifications<em id="nbadge" hidden></em></button>
+    <button data-tab="home"><i><svg class="ico"><use href="#i-list"/></svg></i>Exits</button>
+    <button data-tab="clr"><i><svg class="ico"><use href="#i-box"/></svg></i>Clearance<em id="badge" hidden></em></button>
+    <button data-tab="team"><i><svg class="ico"><use href="#i-team"/></svg></i>Team</button>
+    <button data-tab="acct"><i><svg class="ico"><use href="#i-user"/></svg></i>Account</button>
+  </nav>
 
   <!-- Exit form -->
   <section class="screen" id="form" hidden>
@@ -335,7 +507,7 @@
   <div class="scrim" id="scrim"></div>
   <div class="sheet" id="emp" role="dialog" aria-modal="true" aria-label="Select employee">
     <div class="grab"></div>
-    <div class="shead"><h2>Select employee</h2><button class="round" data-close aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div class="shead"><h2 id="emp-h">Select employee</h2><button class="round" data-close aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <div class="box" style="flex:none"><svg class="ico"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name" aria-label="Search employee"></div>
     <p class="count" id="count" aria-live="polite"></p>
     <div class="people" id="people"></div>
@@ -377,7 +549,7 @@
     CATTLE: '<path d="M14 20c-5-1-8-5-8-11 4 5 8 5 12 6M46 20c5-1 8-5 8-11-4 5-8 5-12 6" fill="#f5b83d"/><path d="M15 23 4 24c1 6 5 8 11 7M45 23l11 1c-1 6-5 8-11 7" fill="#c98a5b"/><path d="M15 20c0-6 6-9 15-9s15 3 15 9c0 9-2 16-4 23H19c-2-7-4-14-4-23z" fill="#fff" stroke="#c7d6cd" stroke-width="1.500"/><path d="M31 11c8 0 14 3 14 9 0 5-1 9-2 13-6-1-11-6-12-22z" fill="#8a5535"/><rect x="16" y="38" width="28" height="16" rx="8" fill="#f2b9a7"/><circle cx="24" cy="46" r="2" fill="#7d4238"/><circle cx="36" cy="46" r="2" fill="#7d4238"/><circle cx="22.500" cy="28" r="2.300" fill="#13231b"/><circle cx="37.500" cy="28" r="2.300" fill="#13231b"/>',
     PET: '<path d="M14 25c0-9 7-15 16-15s16 6 16 15v12c0 10-7 16-16 16s-16-6-16-16z" fill="#f0c07a"/><path d="M18 13C10 10 4 17 5 29c0 6 8 8 10 2 1-6 1-12 3-18zM42 13c8-3 14 4 13 16 0 6-8 8-10 2-1-6-1-12-3-18z" fill="#8a5535"/><path d="M27 11h6l3 22c4 1 7 4 7 9 0 7-6 11-13 11s-13-4-13-11c0-5 3-8 7-9z" fill="#fff"/><ellipse cx="30" cy="36" rx="4.500" ry="3.300" fill="#13231b"/><path d="M30 39v4m0 0c-2 3-6 3-7 0m7 0c2 3 6 3 7 0" fill="none" stroke="#13231b" stroke-width="1.800" stroke-linecap="round"/><circle cx="21.500" cy="27" r="2.300" fill="#13231b"/><circle cx="38.500" cy="27" r="2.300" fill="#13231b"/>'
   };
-  var s = { email: '', owner: '', reset: '', token: '', people: [], emp: '', div: '', req: '', pin: '', pin1: '', mode: 'login', busy: false, sheet: null, hist: null, resume: false };
+  var s = { email: '', owner: '', reset: '', token: '', people: [], emp: '', div: '', req: '', pin: '', pin1: '', mode: 'login', busy: false, sheet: null, hist: null, resume: '' };
   var panel = '', timer, snackTimer, back;
 
   var store = {
@@ -425,13 +597,27 @@
   }
 
   function expired() {
-    s.resume = !$('form').hidden; s.token = ''; store.set('session', ''); lastCopy = '';
+    alertsOn('');
+    s.resume = !$('form').hidden ? 'form' : !$('cform').hidden ? 'cform' : ''; s.token = ''; store.set('session', ''); lastCopy = '';
     closeSheet(); askPin('login');
     error(s.resume ? 'Please login again. Your filled details are safe.' : 'Please login again.');
   }
 
   // ---------------- Screens ----------------
-  function screen(id) { $('snack').classList.remove('open'); ['auth', 'home', 'form', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); if (id === 'home') drawHome(); }
+  var tab = 'home';
+  function screen(id) {
+    $('snack').classList.remove('open');
+    ['auth', 'home', 'clr', 'team', 'acct', 'form', 'cform', 'done', 'adm', 'one', 'news'].forEach(function (x) { $(x).hidden = x !== id; });
+    var isTab = id === 'home' || id === 'clr' || id === 'team' || id === 'acct' || id === 'adm' || id === 'news';
+    $('tabs').hidden = !isTab;
+    if (isTab) { tab = id; all('.tabs button', function (b) { b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }); }
+    if (id === 'home') drawHome();
+    if (id === 'adm') { drawAdm(); if (Date.now() - admAt > 60000) refresh(); }
+    if (id === 'news') { cut = s.adm ? s.adm.seen : 0; drawNews(); if (Date.now() - admAt > 60000) refresh(); }
+    if (id === 'clr') { drawClr(); if (Date.now() - clrAt > 60000) refresh(); }
+    if (id === 'team') { drawTeam(); if (Date.now() - freshAt > 60000) refresh(); }
+  }
+  all('.tabs button', function (b) { b.onclick = function () { screen(b.dataset.tab); }; });
   function auth(p, focusId) {
     screen('auth'); panel = p;
     ['connect', 'email', 'otp', 'pin'].forEach(function (x) { $('p-' + x).hidden = x !== p; });
@@ -565,22 +751,34 @@
   };
 
   // ---------------- Form ----------------
+  /** "WAH/1828/25 @ Dileep Tripathi @ DGM @ LUCKNOW" -> naam alag, baaki alag */
+  function nice(label) {
+    var p = String(label).split(/\s*@\s*/);
+    return p.length > 1 ? { name: p[1], sub: [p[0]].concat(p.slice(2)).filter(Boolean).join(' · ') } : { name: label, sub: '' };
+  }
   function initials(n) {
+    n = nice(n).name;
     var w = n.replace(/[^A-Za-z\u0900-\u097F ]/g, ' ').trim().split(/\s+/);
     return ((w[0] || '#')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
   }
   function enter(r) {
-    if (s.owner && s.owner !== r.email) { clearForm(); s.hist = null; }
+    if (s.owner && s.owner !== r.email) { clearForm(); s.hist = null; s.clr = null; s.team = null; clrAt = 0; clearClr(); dropAdm(); }
     s.owner = s.email = r.email; s.token = r.token; s.pin = s.pin1 = s.reset = '';
     store.set('exitFormEmail', r.email);
     all('.mail', function (e) { e.textContent = r.email; });
     $('me').textContent = initials(r.email.split('@')[0]);
     fill(r);
-    screen(s.resume ? 'form' : 'home'); s.resume = false;
+    s.clr = s.clr || kept('clr'); s.team = s.team || kept('team');
+    loadDraft();
+    // Admin seedha sabhi login wali screen par. Adhura form ho to pehle wahi.
+    s.adm = s.adm || (s.admin ? kept('adm') : null); s.asAdmin = s.admin && !s.resume;
+    alertsOn(s.admin ? s.token : ''); role();
+    screen(s.resume || base()); s.resume = ''; fromPhone();
     refresh();
   }
   /** Login, saved copy ya server: teeno se aaya data yahin lagta hai */
   function fill(r) {
+    s.admin = !!r.admin; s.listed = r.listed !== false; if (!s.admin) s.asAdmin = false; role();
     s.people = r.employees; s.divs = r.divisions; s.mails = r.notifiesTeam;
     if (r.history) s.hist = r.history;
     if (s.emp && s.people.indexOf(s.emp) === -1) setEmp('');
@@ -598,7 +796,7 @@
     }
     setDiv(s.div);
     // Phone me copy, taki app agli baar turant khule (browser me save nahi hota)
-    var copy = native && JSON.stringify({ email: s.email, token: s.token, employees: s.people, divisions: s.divs, notifiesTeam: s.mails, history: s.hist });
+    var copy = native && JSON.stringify({ email: s.email, token: s.token, admin: s.admin, listed: s.listed, employees: s.people, divisions: s.divs, notifiesTeam: s.mails, history: s.hist });
     if (copy && copy !== lastCopy) { store.set('session', copy); lastCopy = copy; }
     drawHome();
   }
@@ -606,12 +804,17 @@
   // ---------------- Home ----------------
   var loading = false, sending = false, lastCopy = '', freshAt = 0;
   function refresh() {
+    if (s.asAdmin) return loadAdm();
     if (!s.token || loading) return;
     var t = s.token; loading = true; $('sync').textContent = 'Updating…';
     server('home', [t], function (r) {
       loading = false; $('sync').textContent = '';
       if (t !== s.token) return;
-      freshAt = Date.now(); fill(r); upload();
+      var was = s.admin; freshAt = Date.now(); fill(r);
+      if (s.admin && !was) alertsOn(t);
+      if (r.team) { s.team = r.team; keep('team', r.team); drawTeam(); }
+      if (r.clearance) gotClr(r.clearance); else if (r.clearanceError) $('ksync').textContent = 'Not updated'; else loadClr();
+      upload();
     }, function (m, off) {
       loading = false; $('sync').textContent = '';
       if (t !== s.token) return;
@@ -623,30 +826,33 @@
 
   // Bina net ke bhari entries phone me rehti hain aur net aane par apne aap jati hain
   function outbox(list) {
-    if (list) { store.set('outbox', list.length ? JSON.stringify(list) : ''); drawHome(); return list; }
+    if (list) { store.set('outbox', list.length ? JSON.stringify(list) : ''); drawHome(); drawClr(); return list; }
     try { return JSON.parse(store.get('outbox') || '[]'); } catch (e) { return []; }
   }
-  function mine() { return outbox().filter(function (x) { return x.email === s.email; }); }
+  function mine(fn) { return outbox().filter(function (x) { return x.email === s.email && (!fn || (x.fn || 'submitForm') === fn); }); }
+  function nameOf(x) { return x.name || nice(x.data.employee).name; }
   function drop(id) { outbox(outbox().filter(function (x) { return x.data.requestId !== id; })); }
   function upload() {
     if (sending || !s.token) return;
     var x = mine().filter(function (i) { return !i.error; })[0];
     if (!x) return;
     var t = s.token; sending = true;
-    server('submitForm', [t, x.data], function (r) {
+    server(x.fn || 'submitForm', [t, x.data], function (r) {
       sending = false;
-      told(x, 'Exit recorded', x.data.employee + ' has been added to the exit records.');
-      if (s.hist && x.email === s.email) s.hist.unshift(entry(x));
+      told(x, x.fn ? 'Clearance recorded' : 'Exit recorded', nameOf(x) + (x.fn ? ' is complete.' : ' has been added to the exit records.'));
+      if (x.email === s.email) {
+        if (x.fn) clrDone(x); else if (s.hist) s.hist.unshift(entry(x));
+      }
       drop(x.data.requestId);
       if (r.mailFailed) snack('The mail to the team could not be sent. Please inform them.');
-      else if ($('done').hidden) snack(x.data.employee + ' uploaded.');
+      else if ($('done').hidden) snack(nameOf(x) + ' uploaded.');
       if (mine().some(function (i) { return !i.error; })) upload(); else refresh();
     }, function (m, off) {
       sending = false;
-      if (off) { $('sync').textContent = 'Offline'; return told(x, 'Saved on this phone', 'No internet right now. ' + x.data.employee + ' will upload by itself when the app is open and online.'); }
+      if (off) { $('sync').textContent = $('ksync').textContent = 'Offline'; return told(x, 'Saved on this phone', 'No internet right now. ' + nameOf(x) + ' will upload by itself when the app is open and online.'); }
       if (String(m).indexOf('SESSION_EXPIRED') !== -1) { if (t === s.token) expired(); return; }
       outbox(outbox().map(function (i) { if (i.data.requestId === x.data.requestId) i.error = m; return i; }));
-      told(x, 'Not uploaded', m + ' Open it from Home to try again.');
+      told(x, 'Not uploaded', m + ' Open it from the list to try again.');
       upload();
     });
   }
@@ -661,7 +867,7 @@
   var shown = 30, total = 0;
   function drawHome() {
     if ($('home').hidden) return;
-    var hist = s.hist || [], now = new Date(), wait = mine();
+    var hist = s.hist || [], now = new Date(), wait = mine('submitForm');
     var month = hist.filter(function (e) { var d = new Date(e.at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
     $('n-month').textContent = s.hist ? month.length : '–';
     $('n-label').textContent = 'added in ' + now.toLocaleDateString('en-GB', { month: 'long' });
@@ -682,7 +888,7 @@
       b.className = x ? (x.error ? 'fail' : 'wait') : '';
       b.innerHTML = '<span class="ava"></span><span class="mid"><b></b><small></small></span><span class="tag"></span>';
       if (x) b.firstChild.innerHTML = icon(x.error ? 'i-x' : 'i-clock'); else b.firstChild.textContent = initials(e.employee);
-      b.querySelector('b').textContent = e.employee;
+      b.querySelector('b').textContent = nice(e.employee).name;
       b.querySelector('small').textContent = x ? (x.error ? 'Not uploaded. Tap to see why.' : 'Saved on phone, waiting to upload') : 'Resigned ' + shortDate(e.date);
       b.querySelector('.tag').textContent = e.division;
       b.onclick = function () { detail(e, x); };
@@ -707,10 +913,13 @@
     });
   }
   function detail(e, x) {
-    $('d-name').textContent = e.employee;
-    rows('d-list', [['Resignation date', shortDate(e.date, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })], ['Division', e.division], ['Reason of exit', e.reason || 'Not given'],
-      [x ? 'Filled on' : 'Submitted on', e.at ? new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : 'Not known']]
+    $('d-name').textContent = nice(e.employee).name;
+    rows('d-list', (nice(e.employee).sub ? [['Employee', nice(e.employee).sub]] : []).concat([['Resignation date', shortDate(e.date, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })], ['Division', e.division], ['Reason of exit', e.reason || 'Not given'],
+      [x ? 'Filled on' : 'Submitted on', e.at ? new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : 'Not known']], filledBy(e))
       .concat(x && x.error ? [['Why it was not uploaded', x.error]] : []));
+    showDetail(x);
+  }
+  function showDetail(x) {
     $('d-act').hidden = !(x && x.error);
     if (x) {
       $('d-del').onclick = function () { closeSheet(); drop(x.data.requestId); };
@@ -723,10 +932,13 @@
   $('hq').addEventListener('input', function () { shown = 30; drawHome(); });
   $('hbody').addEventListener('scroll', function () { if (shown < total && nearEnd(this)) { shown += 30; drawHome(); } }, { passive: true });
   $('new').onclick = function () { buzz(); screen('form'); };
+  function filledBy(e) { return s.asAdmin && e.email ? [['Filled by', loginName(e.email) + '\n' + e.email]] : []; }
   $('toHome').onclick = function () { if (!s.busy) screen('home'); };
-  $('goHome').onclick = function () { screen('home'); };
+  $('goHome').onclick = function () { screen(tab); };
   window.appResume = function () {
     if (!s.token) return;
+    fromPhone();
+    if (s.asAdmin) return Date.now() - admAt > 60000 ? refresh() : poll();
     // Har baar server ko na chhede: 1 minute se purana ho tabhi
     if (Date.now() - freshAt > 60000) refresh(); else upload();
   };
@@ -740,7 +952,8 @@
   }
   function setDate() { var v = $('date').value; $('date-val').textContent = v ? niceDate(v) : 'Select date'; mark('f-date', v); }
   function setEmp(n) {
-    s.emp = n; $('emp-val').textContent = n || 'Search and select employee';
+    s.emp = n; $('emp-val').textContent = n ? nice(n).name : 'Search and select employee';
+    if (n && nice(n).sub) { var m = document.createElement('small'); m.textContent = nice(n).sub; m.style.cssText = 'display:block;color:var(--soft);font-weight:500;font-size:14px'; $('emp-val').appendChild(m); }
     if (n) $('emp-ava').textContent = initials(n); else $('emp-ava').innerHTML = icon('i-user');
     mark('f-emp', n);
   }
@@ -782,7 +995,7 @@
   $('c-yest').onclick = function () { pickAgo(1); };
 
   // ---------------- Sheets ----------------
-  function openSheet(id) { back = document.activeElement; s.sheet = id; $(id).classList.add('open'); $('scrim').classList.add('open'); }
+  function openSheet(id) { $('snack').classList.remove('open'); back = document.activeElement; s.sheet = id; $(id).classList.add('open'); $('scrim').classList.add('open'); }
   function closeSheet() {
     if (!s.sheet) return;
     $(s.sheet).classList.remove('open'); $('scrim').classList.remove('open'); s.sheet = null;
@@ -791,13 +1004,15 @@
   $('scrim').onclick = function () { if (!s.busy) closeSheet(); };
   all('[data-close]', function (b) { b.onclick = function () { if (!s.busy) closeSheet(); }; });
 
-  var hit = [], made = 0;
+  var hit = [], made = 0, mode = 'exit';
   function people() {
     var w = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
-    hit = s.people.filter(function (n) { n = n.toLowerCase(); return w.every(function (x) { return n.indexOf(x) !== -1; }); });
+    var src = mode === 'exit' ? s.people.map(function (n) { var k = nice(n); return { id: n, text: k.name, sub: k.sub, name: k.name, find: n, on: n === s.emp }; })
+      : waiting2().map(function (p) { return { id: p, text: p.code, name: p.name, sub: p.name + (p.hq ? ' · ' + p.hq : '') + (p.same ? ' · same name, check HQ' : ''), find: p.code + ' ' + p.name + ' ' + p.hq, on: c.p && c.p.code === p.code }; });
+    hit = src.filter(function (n) { var f = n.find.toLowerCase(); return w.every(function (x) { return f.indexOf(x) !== -1; }); });
     made = 0; $('people').innerHTML = ''; $('people').scrollTop = 0;
     if (hit.length) morePeople();
-    else { var p = document.createElement('p'); p.className = 'empty'; p.textContent = s.people.length ? 'No name matches your search.' : 'No employees are linked to your email ID.'; $('people').appendChild(p); }
+    else { var p = document.createElement('p'); p.className = 'empty'; p.textContent = src.length ? 'Nothing matches your search.' : mode === 'exit' ? 'No employees are linked to your email ID.' : 'No employee is waiting. Fill the exit form first.'; $('people').appendChild(p); }
     $('count').textContent = hit.length + (hit.length === 1 ? ' employee' : ' employees');
   }
   // Ek baar me 30 naam, baaki scroll karne par: lambi list me bhi phone nahi atakta
@@ -805,17 +1020,20 @@
     var box = document.createDocumentFragment();
     hit.slice(made, made + 30).forEach(function (n) {
       var b = document.createElement('button'), a = document.createElement('span'), t = document.createElement('span');
-      a.className = 'ava'; a.textContent = initials(n); t.textContent = n;
+      a.className = 'ava'; a.textContent = initials(n.name || n.text); t.textContent = n.text;
+      if (n.sub) { var m = document.createElement('small'); m.textContent = n.sub; m.style.cssText = 'display:block;color:var(--soft);font-weight:500;font-size:14px'; t.appendChild(m); }
       b.appendChild(a); b.appendChild(t);
-      if (n === s.emp) { b.className = 'sel'; b.insertAdjacentHTML('beforeend', icon('i-check')); }
-      b.onclick = function () { buzz(); setEmp(n); closeSheet(); };
+      if (n.on) { b.className = 'sel'; b.insertAdjacentHTML('beforeend', icon('i-check')); }
+      b.onclick = function () { buzz(); if (mode === 'exit') setEmp(n.id); else setCode(n.id); closeSheet(); };
       box.appendChild(b);
     });
     made += 30; $('people').appendChild(box);
   }
   function nearEnd(el) { return el.scrollTop + el.clientHeight > el.scrollHeight - 500; }
   $('people').addEventListener('scroll', function () { if (made < hit.length && nearEnd(this)) morePeople(); }, { passive: true });
-  $('open-emp').onclick = function () { $('q').value = ''; people(); openSheet('emp'); };
+  function choose(m, title, hint) { mode = m; $('emp-h').textContent = title; $('q').placeholder = hint; $('q').value = ''; people(); openSheet('emp'); }
+  $('open-emp').onclick = function () { choose('exit', 'Select employee', 'Search name, code or HQ'); };
+  $('open-code').onclick = function () { choose('code', 'Select employee code', 'Search code or name'); };
   $('q').addEventListener('input', people);
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
 
@@ -823,36 +1041,581 @@
     var miss = [['f-date', $('date').value], ['f-emp', s.emp], ['f-div', s.div]].filter(function (x) { $(x[0]).classList.toggle('bad', !x[1]); return !x[1]; });
     if (miss.length) { buzz(); $('body').scrollTop = $(miss[0][0]).offsetTop - $('body').offsetTop - 16; return; }
     rows('sum', [['Employee', s.emp], ['Resignation date', niceDate($('date').value)], ['Division', s.div], ['Reason of exit', $('reason').value.trim() || 'Not given']]);
-    openSheet('confirm');
+    onSubmit2 = sendExit; openSheet('confirm');
   };
+  var onSubmit2;
+  $('submit').onclick = function () { onSubmit2(this); };
   var lastSent = '';
-  $('submit').onclick = function () {
+  function sendExit(btn) {
     var data = { resignationDate: $('date').value, employee: s.emp, division: s.div, reason: $('reason').value.trim() };
     var key = JSON.stringify(data);
     // Same details dubara bhejne par wahi ID jati hai, isliye entry do baar nahi hoti
     if (!s.req || key !== lastSent) { s.req = Date.now().toString(36) + Math.random().toString(36).slice(2); lastSent = key; }
     data.requestId = s.req;
+    push(btn, 'submitForm', data, nice(data.employee).name, 'Exit', clearForm, 'Add another exit', 'form');
+  }
+  /** Dono form yahin se jate hain */
+  function push(btn, fn, data, name, word, clear, again, next) {
     function finish(title, text) {
       closeSheet(); $('done-h').textContent = title; $('done-text').textContent = text;
-      clearForm(); buzz(); drawHome(); screen('done'); $('done-h').focus();
+      $('another').textContent = again; $('another').onclick = function () { screen(next); };
+      clear(); buzz(); screen('done'); $('done-h').focus();
     }
-    var at = Date.now();
+    var item = { email: s.email, at: Date.now(), data: data };
+    if (fn !== 'submitForm') { item.fn = fn; item.name = name; item.info = sendInfo; }
     // App: phone me save karke turant aage badho, upload peeche chalta rahe
     if (native) {
-      outbox(outbox().concat({ email: s.email, at: at, data: data }));
+      outbox(outbox().concat(item));
       if (outbox().some(function (x) { return x.data.requestId === data.requestId; })) {
         s.req0 = data.requestId;
-        finish('Exit saved', 'Uploading ' + data.employee + ' to the exit records…');
+        finish(word + ' saved', 'Uploading ' + name + '…');
         return upload();
       }
     }
-    call(this, 'submitForm', [s.token, data], function (r) {
-      if (s.hist) s.hist.unshift(entry({ at: at, data: data }));
-      finish('Exit recorded', data.employee + ' has been added to the exit records.' + (r.mailFailed ? ' The mail to the team could not be sent, so please inform them.' : ''));
+    call(btn, fn, [s.token, data], function (r) {
+      if (item.fn) clrDone(item); else if (s.hist) s.hist.unshift(entry(item));
+      finish(word + ' recorded', name + (item.fn ? ' is complete.' : ' has been added to the exit records.') + (r.mailFailed ? ' The mail to the team could not be sent, so please inform them.' : ''));
       refresh();
     });
+  }
+
+  // ---------------- Clearance ----------------
+  var TEXT = [['giftsSubmitted', 'Submitted gifts'], ['giftsPending', 'Pending gifts'], ['samplesSubmitted', 'Submitted samples'], ['samplesPending', 'Pending samples'],
+    ['cboPending', 'Pending acknowledgement on CBO'], ['marketDue', 'Stockiest, retailers, market due'], ['advance', 'Advance amount']];
+  var YESNO = [['workingBag', 'Working bag'], ['travelBag', 'Travel bag'], ['sampleBag', 'Sample bag'], ['visualFolder', 'Visual folder'], ['literature', 'Literature and leaflets'],
+    ['laptop', 'Laptop'], ['mobile', 'Mobile'], ['sim', 'SIM'], ['noc', 'NOC submitted']];
+  var c = { p: null, v: {}, noc: null, files: [], req: '' }, clrAt = 0, clrBusy = false;
+
+  function keep(name, data) { if (native) store.set(name, JSON.stringify({ email: s.email, data: data })); }
+  function kept(name) { try { var k = JSON.parse(store.get(name) || 'null'); return k && k.email === s.email ? k.data : null; } catch (e) { return null; } }
+  function gotClr(r) {
+    s.clr = r; clrAt = Date.now(); keep('clr', r);
+    // Draft wala employee ab list me na ho (kisi aur ne bhar diya) to use hata do
+    if (c.p && !r.people.some(function (p) { return p.code === c.p.code; })) setCode(null);
+    drawClr();
+  }
+  function loadClr() {
+    if (!s.token || clrBusy) return;
+    var t = s.token; clrBusy = true; $('ksync').textContent = 'Updating…';
+    server('clearance', [t], function (r) {
+      clrBusy = false; $('ksync').textContent = '';
+      if (t !== s.token) return;
+      gotClr(r);
+    }, function (m, off) {
+      clrBusy = false;
+      if (t !== s.token) return;
+      if (String(m).indexOf('SESSION_EXPIRED') !== -1) return expired();
+      $('ksync').textContent = off ? 'Offline' : 'Not updated';
+      if (!off && !$('clr').hidden) snack(m);
+    });
+  }
+  function clrDone(x) {
+    if (!s.clr) return;
+    s.clr.people = s.clr.people.filter(function (p) { return p.code !== x.data.code; });
+    s.clr.done.unshift(record(x));
+  }
+  function record(x) {
+    var o = {}; Object.keys(x.info).forEach(function (k) { o[k] = x.info[k]; });
+    o.at = x.at; o.values = x.data.values; o.nocFile = !!x.data.noc; o.files = x.data.files.length;
+    return o;
+  }
+  /** Jinka clearance baaki hai (phone me save ho chuke hata kar) */
+  function waiting2() {
+    var sent = mine('submitClearance').map(function (x) { return x.data.code; });
+    return s.clr ? s.clr.people.filter(function (p) { return sent.indexOf(p.code) === -1; }) : [];
+  }
+  var kshown = 30, ktotal = 0;
+  function drawClr() {
+    var wait = waiting2(), k = s.clr || { done: [], missing: [] }, box = mine('submitClearance');
+    $('badge').hidden = !wait.length; $('badge').textContent = wait.length > 99 ? '99+' : wait.length;
+    if ($('clr').hidden) return;
+    $('k-wait').textContent = s.clr ? wait.length : '–'; $('k-done').textContent = s.clr ? k.done.length : '–'; $('k-miss').textContent = s.clr ? k.missing.length : '–';
+    $('kq-box').hidden = wait.length + k.done.length < 6;
+    var w = $('kq-box').hidden ? [] : $('kq').value.toLowerCase().split(/\s+/).filter(Boolean), left = kshown;
+    var out = document.createDocumentFragment(); ktotal = 0;
+    function group(title, note, list, draw) {
+      list = list.filter(function (e) { var t = ((e.code || '') + ' ' + e.name + ' ' + (e.hq || '')).toLowerCase(); return w.every(function (x) { return t.indexOf(x) !== -1; }); });
+      ktotal += list.length; list = list.slice(0, Math.max(0, left)); left -= list.length;
+      if (!list.length) return;
+      var p = document.createElement('p'); p.className = 'month'; p.textContent = title; out.appendChild(p);
+      if (note) { p = document.createElement('p'); p.className = 'note'; p.textContent = note; out.appendChild(p); }
+      var card = document.createElement('div'); card.className = 'entries'; out.appendChild(card);
+      list.forEach(function (e) {
+        var d = draw(e), b = document.createElement(d.tap ? 'button' : 'div');
+        b.className = d.cls || '';
+        if (!d.tap) b.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px;min-height:68px';
+        b.classList.add('r'); b.innerHTML = '<span class="ava"></span><span class="mid"><b></b><small></small></span>' + (d.tag ? '<span class="tag"></span>' : '');
+        if (d.ico) b.firstChild.innerHTML = icon(d.ico); else b.firstChild.textContent = initials(e.name);
+        b.querySelector('b').textContent = nice(e.name).name; b.querySelector('small').textContent = d.sub;
+        if (d.tag) b.querySelector('.tag').textContent = d.tag;
+        if (d.tap) b.onclick = d.tap;
+        card.appendChild(b);
+      });
+    }
+    group('On this phone', '', box.map(function (x) { var r = record(x); r.x = x; return r; }), function (e) {
+      return { cls: e.x.error ? 'fail' : 'wait', ico: e.x.error ? 'i-x' : 'i-clock', tag: e.code, sub: e.x.error ? 'Not uploaded. Tap to see why.' : 'Saved on phone, waiting to upload', tap: function () { clrDetail(e, e.x); } };
+    });
+    group('To be filled', '', wait, function (e) {
+      return { tag: e.code, sub: [e.hq, e.left ? 'left ' + shortDate(e.left) : 'resigned ' + shortDate(e.resigned)].filter(Boolean).join(' · '), tap: function () { openClr(e); } };
+    });
+    group('Completed', '', k.done, function (e) { return { cls: 'ok', ico: 'i-check', tag: e.code, sub: 'Filled ' + (e.at ? shortDate(localIso(e.at)) : ''), tap: function () { clrDetail(e); } }; });
+    group('Code not found yet', 'Their exit is filled, but they are not in OLD EMPLOYEE DATA yet, or the name or left date there does not match.', k.missing, function (e) { return { cls: 'none', sub: 'Resigned ' + shortDate(e.date) }; });
+    if (!out.childNodes.length) {
+      var p = document.createElement('p'); p.className = 'empty';
+      p.textContent = !s.clr ? 'Loading employees…' : w.length ? 'Nothing matches your search.' : 'Nobody is waiting. Employees show here after their exit form is filled.';
+      out.appendChild(p);
+    }
+    $('klist').innerHTML = ''; $('klist').appendChild(out);
+  }
+  // ---------------- Team ----------------
+  var view = 'team', tshown = 30, thits = 0;
+  function drawTeam() {
+    if ($('team').hidden) return;
+    var t = s.team;
+    $('n-team').textContent = t ? t.team.length : '–'; $('n-vac').textContent = t ? t.vacant.length : '–';
+    $('v-team').setAttribute('aria-pressed', String(view === 'team')); $('v-vac').setAttribute('aria-pressed', String(view === 'vacant'));
+    var w = $('tq').value.toLowerCase().split(/\s+/).filter(Boolean);
+    var list = (t ? t[view] : []).filter(function (p) { var f = (p.name + ' ' + p.code + ' ' + p.hq + ' ' + p.role + ' ' + p.position + ' ' + p.state).toLowerCase(); return w.every(function (x) { return f.indexOf(x) !== -1; }); });
+    thits = list.length;
+    $('tlist').innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('p'); e.className = 'empty';
+      e.textContent = !t ? 'Loading your team…' : w.length ? 'Nothing matches your search.' : view === 'team' ? 'No team member is linked to your email ID.' : 'No vacant position. Your team is full.';
+      return $('tlist').appendChild(e);
+    }
+    var card = document.createElement('div'); card.className = 'entries'; card.style.marginTop = '14px';
+    list.slice(0, tshown).forEach(function (p) {
+      var b = document.createElement('button'), vac = view === 'vacant';
+      b.className = vac ? 'wait' : '';
+      b.innerHTML = '<span class="ava"></span><span class="mid"><b></b><small></small></span><span class="tag"></span>';
+      if (vac) b.firstChild.innerHTML = icon('i-seat'); else b.firstChild.textContent = initials(p.name || p.code);
+      b.querySelector('b').textContent = vac ? p.hq || p.position : p.name || p.code;
+      b.querySelector('small').textContent = (vac ? ['Vacant', p.role, p.division] : [p.code, p.hq]).filter(Boolean).join(' · ');
+      if (!vac && p.role) b.querySelector('.tag').textContent = p.role; else b.lastChild.remove();
+      b.onclick = function () { person(p, vac); };
+      card.appendChild(b);
+    });
+    $('tlist').appendChild(card);
+  }
+  function person(p, vac) {
+    $('d-name').textContent = vac ? p.hq || p.position : p.name || p.code;
+    rows('d-list', (vac ? [['Status', 'Vacant'], ['Position', p.position], ['Designation', p.role], ['HQ', p.hq], ['Division', p.division], ['State', p.state], ['Reporting head', p.head]]
+      : [['Emp code', p.code], ['Designation', p.role], ['HQ', p.hq], ['Position', p.position], ['Division', p.division], ['State', p.state], ['Reporting head', p.head], ['Date of joining', p.joined]]).filter(function (r) { return r[1]; }));
+    showDetail(null); openSheet('detail'); $('d-list').scrollTop = 0;
+  }
+  function setView(v) { buzz(); view = v; tshown = 30; $('tbody').scrollTop = 0; drawTeam(); }
+  $('v-team').onclick = function () { setView('team'); };
+  $('v-vac').onclick = function () { setView('vacant'); };
+  $('tq').addEventListener('input', function () { tshown = 30; drawTeam(); });
+  $('tbody').addEventListener('scroll', function () { if (tshown < thits && nearEnd(this)) { tshown += 30; drawTeam(); } }, { passive: true });
+
+  // ---------------- Admin ----------------
+  var admAt = 0, admBusy = false, cut = 0, one = null, ov = 'team', gshown = 40, gtotal = 0, oshown = 40, ototal = 0, logs = {};
+  function base() { return s.asAdmin ? 'adm' : 'home'; }
+  function dropAdm() { s.adm = null; admAt = 0; one = null; logs = {}; store.set('adm', ''); }
+  /** Phone ko batata hai ki is login ke liye peeche se notification dekhna hai ya nahi */
+  function alertsOn(token) { if (native && native.setAdmin) native.setAdmin(token); }
+  /** Phone ki notification tap karke app khuli ho to seedha Notifications */
+  function fromPhone() {
+    if (!native || !native.takeOpen || !native.takeOpen() || !s.admin) return;
+    closeSheet(); s.asAdmin = true; role(); admAt = 0; screen('news');
+  }
+  function role() {
+    all('.tabs button', function (b) { var t = b.dataset.tab; b.hidden = t !== 'acct' && (t === 'adm' || t === 'news') !== !!s.asAdmin; });
+    $('a-role').hidden = !(s.admin && s.listed);
+    $('a-role').querySelector('span').textContent = s.asAdmin ? 'Open my own team and forms' : 'Open admin view';
+  }
+  $('a-role').onclick = function () { s.asAdmin = !s.asAdmin; role(); screen(base()); refresh(); };
+  /** "dileep.tripathi@x.in" -> "Dileep Tripathi" */
+  function loginName(m) {
+    var n = String(m).split('@')[0].replace(/[._\-+]+/g, ' ').replace(/\d+/g, '').trim() || m;
+    return n.replace(/(^|\s)\S/g, function (x) { return x.toUpperCase(); });
+  }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function words(id) { return $(id).value.toLowerCase().split(/\s+/).filter(Boolean); }
+  function has(text, w) { text = text.toLowerCase(); return w.every(function (x) { return text.indexOf(x) !== -1; }); }
+  function para(cls, text, box) { var p = document.createElement('p'); p.className = cls; p.textContent = text; box.appendChild(p); return p; }
+  /** List ka card. d = {name, sub, ico, cls, tag, num, isNew, tap} */
+  function card(list, draw, box) {
+    var c2 = document.createElement('div'); c2.className = 'entries'; box.appendChild(c2);
+    list.forEach(function (e) {
+      var d = draw(e), b = document.createElement(d.tap ? 'button' : 'div');
+      b.className = d.cls || '';
+      if (!d.tap) b.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px;min-height:68px';
+      b.innerHTML = '<span class="ava"></span><span class="mid"><b></b><small></small></span>';
+      if (d.ico) b.firstChild.innerHTML = icon(d.ico); else b.firstChild.textContent = initials(d.name);
+      b.querySelector('b').textContent = d.name; b.querySelector('small').textContent = d.sub; b.querySelector('small').style.whiteSpace = 'pre-line';
+      if (d.tag || d.num !== undefined) {
+        var g = document.createElement('span'); g.className = d.num !== undefined ? 'num' : 'tag' + (d.isNew ? ' new' : '');
+        g.textContent = d.num !== undefined ? d.num : d.tag; b.appendChild(g);
+      }
+      if (d.tap) b.onclick = d.tap;
+      c2.appendChild(b);
+    });
+  }
+  function loadAdm() {
+    if (!s.token || admBusy) return;
+    var t = s.token; admBusy = true; $('gsync').textContent = 'Updating…';
+    server('adminHome', [t], function (r) {
+      admBusy = false; $('gsync').textContent = 'Employees';
+      if (t !== s.token) return;
+      if (s.adm) r.seen = Math.max(r.seen, s.adm.seen);
+      s.adm = r; s.listed = r.listed; admAt = Date.now(); keep('adm', r); role();
+      drawAdm(); drawNews(); badge();
+      if (r.clearanceError) snack('Clearance counts are not available: ' + r.clearanceError);
+      if (one !== null && !$('one').hidden) loadOne(one);
+      upload();
+    }, function (m, off) {
+      admBusy = false;
+      if (t !== s.token) return;
+      if (String(m).indexOf('SESSION_EXPIRED') !== -1) return expired();
+      $('gsync').textContent = off ? 'Offline' : 'Not updated';
+      if (!off) snack(m);
+    });
+  }
+  function drawAdm() {
+    if ($('adm').hidden) return;
+    var a = s.adm, n = a && a.total, w = words('gq');
+    $('g-team').textContent = a ? n.team : '–'; $('g-tab').innerHTML = '';
+    [['Vacant', 'vacant'], ['Exits', 'exits'], ['Clearance done', 'done'], ['Clearance pending', 'wait']].forEach(function (r) {
+      var tr = $('g-tab').insertRow(); tr.insertCell().textContent = r[0]; tr.insertCell().textContent = a ? n[r[1]] : '–';
+    });
+    $('g-n').textContent = a ? plural(a.logins.length, 'login') : 'Logins';
+    var out = document.createDocumentFragment();
+    if (!a) para('empty', 'Loading all logins…', out);
+    else {
+      var list = a.logins.map(function (l) { return { l: l, name: loginName(l.email) }; })
+        .filter(function (x) { return has(x.name + ' ' + x.l.email + ' ' + x.l.head, w); })
+        .sort(function (x, y) { return x.name.localeCompare(y.name); });
+      gtotal = list.length;
+      if (list.length) {
+        para('month', '', out).style.padding = '7px';
+        card(list.slice(0, gshown), function (x) {
+          var l = x.l;
+          return { name: x.name, num: l.team, sub: l.email + '\n' + (l.src ? [plural(l.vacant, 'vacant').replace('vacants', 'vacant'), plural(l.exits, 'exit')] : ['Not in sheet now', plural(l.exits, 'exit')]).concat(l.wait ? l.wait + ' clearance pending' : []).join(' · '), tap: function () { openOne(l.email); } };
+        }, out);
+      } else para('empty', w.length ? 'No login matches your search.' : 'No email ID found in the sheet.', out);
+      if (!w.length && a.none.team + a.none.vacant && gshown >= gtotal) {
+        para('month', 'Email missing in the sheet', out);
+        card([a.none], function (x) { return { cls: 'none', ico: 'i-seat', name: 'Not in any login', num: x.team, sub: 'No manager can see these employees · ' + x.vacant + ' vacant', tap: function () { openOne(''); } }; }, out);
+      }
+    }
+    $('glist').innerHTML = ''; $('glist').appendChild(out);
+  }
+  $('gq').addEventListener('input', function () { gshown = 40; drawAdm(); });
+  $('gbody').addEventListener('scroll', function () { if (gshown < gtotal && nearEnd(this)) { gshown += 40; drawAdm(); } }, { passive: true });
+
+  function openOne(m) {
+    one = m; ov = 'team'; oshown = 40; $('oq').value = '';
+    $('o-name').textContent = m ? loginName(m) : 'Not in any login'; $('o-mail').textContent = m || 'No manager can see these employees';
+    screen('one'); $('obody').scrollTop = 0; drawOne(); loadOne(m);
+  }
+  function loadOne(m) {
+    var t = s.token;
+    server('adminLogin', [t, m], function (r) {
+      if (t !== s.token) return;
+      logs[m] = r; if (one === m) drawOne();
+      if (r.clearanceError && one === m) snack('Clearance is not available: ' + r.clearanceError);
+    }, function (e, off) {
+      if (t !== s.token) return;
+      if (String(e).indexOf('SESSION_EXPIRED') !== -1) return expired();
+      if (one === m && !$('one').hidden) { snack(e); if (!logs[m]) { $('olist').innerHTML = ''; para('empty', 'Could not load this login. Go back and open it again.', $('olist')); } }
+    });
+  }
+  function drawOne() {
+    if ($('one').hidden) return;
+    var d = logs[one], w = words('oq'), out = document.createDocumentFragment(), k = d && d.clearance;
+    var n = d ? { team: d.team.length, vacant: d.vacant.length, exits: d.history.length, clr: k.done.length + k.people.length + k.missing.length } : {};
+    all('#o-tabs button', function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ov)); b.firstChild.textContent = d ? n[b.dataset.v] : '–'; });
+    $('o-note').textContent = !one ? 'Fill the manager email in column O of the sheet for them.' : d ? (d.src ? 'Login from column ' + d.src + ' of the sheet.' : 'This email is not in the sheet now. Only old entries are shown.') : ' ';
+    var left = oshown; ototal = 0;
+    function group(title, list, text, draw) {
+      list = list.filter(function (e) { return has(text(e), w); });
+      ototal += list.length; list = list.slice(0, Math.max(0, left)); left -= list.length;
+      if (!list.length) return;
+      para('month', title, out).style.cssText = title ? '' : 'padding:7px';
+      card(list, draw, out);
+    }
+    if (!d) para('empty', 'Loading…', out);
+    else if (ov === 'team' || ov === 'vacant') {
+      var vac = ov === 'vacant';
+      group('', d[ov], function (p) { return [p.name, p.code, p.hq, p.role, p.position, p.state, p.division].join(' '); }, function (p) {
+        return { cls: vac ? 'wait' : '', ico: vac ? 'i-seat' : '', name: vac ? p.hq || p.position || 'Vacant' : p.name || p.code, tag: vac ? '' : p.role,
+          sub: (vac ? ['Vacant', p.role, p.division] : [p.code, p.hq]).filter(Boolean).join(' · '), tap: function () { person(p, vac); } };
+      });
+    } else if (ov === 'exits') {
+      group('', d.history, function (e) { return e.employee + ' ' + e.division + ' ' + shortDate(e.date); }, function (e) {
+        return { name: nice(e.employee).name, sub: 'Resigned ' + shortDate(e.date), tag: e.division, tap: function () { detail(e); } };
+      });
+    } else {
+      var find = function (e) { return [e.code, nice(e.name).name, e.hq].join(' '); };
+      group('To be filled', k.people, find, function (e) { return { cls: 'wait', ico: 'i-clock', name: e.name, tag: e.code, sub: [e.hq, e.left ? 'left ' + shortDate(e.left) : 'resigned ' + shortDate(e.resigned)].filter(Boolean).join(' · '), tap: function () { $('d-name').textContent = e.code; rows('d-list', info(e)); showDetail(null); } }; });
+      group('Completed', k.done, find, function (e) { return { cls: 'ok', ico: 'i-check', name: e.name, tag: e.code, sub: 'Filled ' + (e.at ? shortDate(localIso(e.at)) : ''), tap: function () { clrDetail(e); } }; });
+      group('Code not found yet', k.missing, find, function (e) { return { cls: 'none', name: nice(e.name).name, sub: 'Resigned ' + shortDate(e.date) + '. Not in OLD EMPLOYEE DATA yet.' }; });
+    }
+    if (d && !ototal) para('empty', w.length ? 'Nothing matches your search.' : { team: 'No employees in this login.', vacant: 'No vacant position in this login.', exits: 'No exit filled from this login.', clr: 'No clearance in this login.' }[ov], out);
+    $('olist').innerHTML = ''; $('olist').appendChild(out);
+  }
+  all('#o-tabs button', function (b) { b.onclick = function () { buzz(); ov = b.dataset.v; oshown = 40; $('oq').value = ''; $('obody').scrollTop = 0; drawOne(); }; });
+  $('oq').addEventListener('input', function () { oshown = 40; drawOne(); });
+  $('obody').addEventListener('scroll', function () { if (oshown < ototal && nearEnd(this)) { oshown += 40; drawOne(); } }, { passive: true });
+  $('toAdm').onclick = function () { one = null; screen('adm'); };
+
+  // ---- Notifications ----
+  function badge() {
+    var n = s.adm ? s.adm.alerts.filter(function (x) { return x.at > s.adm.seen; }).length : 0;
+    $('nbadge').hidden = !n; $('nbadge').textContent = n > 99 ? '99+' : n;
+  }
+  function alertName(x) { return nice(x.type === 'exit' ? x.item.employee : x.item.name).name; }
+  function drawNews() {
+    if ($('news').hidden) return;
+    var out = document.createDocumentFragment(), a = s.adm, days = [], by = {}, today = localIso(Date.now()), yest = localIso(Date.now() - 864e5);
+    (a ? a.alerts : []).forEach(function (x) { var d = localIso(x.at); if (!by[d]) { by[d] = []; days.push(d); } by[d].push(x); });
+    days.forEach(function (d) {
+      para('month', d === today ? 'Today' : d === yest ? 'Yesterday' : shortDate(d), out);
+      card(by[d], function (x) {
+        var exit = x.type === 'exit';
+        return { cls: exit ? '' : 'ok', ico: exit ? 'i-out' : 'i-check', name: alertName(x), isNew: x.at > cut, tag: x.at > cut ? 'New' : '',
+          sub: (exit ? 'Exit' : 'Clearance') + ' filled by ' + loginName(x.item.email) + '\n' + new Date(x.at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }) + (exit ? ' · ' + x.item.division : ' · ' + x.item.code),
+          tap: function () { exit ? detail(x.item) : clrDetail(x.item); } };
+      }, out);
+    });
+    if (!days.length) para('empty', a ? 'No exit or clearance has been filled yet.' : 'Loading…', out);
+    $('nlist').innerHTML = ''; $('nlist').appendChild(out);
+    // List dekh li: ab ye "nayi" nahi rahi, kisi bhi phone par
+    if (a && a.alerts.length && a.alerts[0].at > a.seen) {
+      a.seen = a.alerts[0].at; keep('adm', a); badge();
+      server('adminSeen', [s.token, a.seen], function () {}, function () {});
+    }
+  }
+  /** App khuli ho to har minute poochta hai ki kuch naya aaya kya */
+  function poll() {
+    if (!s.asAdmin || !s.token || !s.adm || document.hidden || admBusy) return;
+    var t = s.token;
+    server('adminAlerts', [t, s.adm.alerts.length ? s.adm.alerts[0].at : 0], function (r) {
+      if (t !== s.token || !s.adm) return;
+      var top = s.adm.alerts.length ? s.adm.alerts[0].at : 0, fresh = r.items.filter(function (x) { return x.at > top; });
+      s.adm.seen = Math.max(s.adm.seen, r.seen);
+      if (!fresh.length) return badge();
+      s.adm.alerts = fresh.concat(s.adm.alerts).slice(0, 100);
+      badge(); drawNews(); buzz();
+      snack(fresh.length > 1 ? fresh.length + ' new entries. Open Notifications to see them.' : 'New ' + fresh[0].type + ': ' + alertName(fresh[0]) + ', by ' + loginName(fresh[0].item.email));
+      loadAdm();
+    }, function (m) { if (t === s.token && String(m).indexOf('SESSION_EXPIRED') !== -1) expired(); });
+  }
+  setInterval(poll, 60000);
+
+  function localIso(ms) { var d = new Date(ms); return iso(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function info(p) {
+    return [['Name', p.name, 1], ['HQ', p.hq], ['RSM', p.rsm], ['Joining date', shortDate(p.joined)], ['Left date', shortDate(p.left)], ['Tenure in company', p.tenure, 1]]
+      .map(function (r) { return [r[0], r[1] || 'Not in sheet', r[2]]; });
+  }
+  function answers(v) {
+    return TEXT.map(function (f) { return [f[1], flat(v[f[0]]) || 'None']; }).concat(YESNO.map(function (f) { return [f[1], v[f[0]] || '-']; }));
+  }
+  function clrDetail(e, x) {
+    $('d-name').textContent = e.code;
+    rows('d-list', info(e).concat(answers(e.values), [['Attachments', (e.nocFile ? 'NOC' : 'No NOC') + (e.files ? ' and ' + e.files + ' more' : '')]], filledBy(e), x && x.error ? [['Why it was not uploaded', x.error]] : []));
+    showDetail(x); openSheet('detail'); $('d-list').scrollTop = 0;
+  }
+  function openClr(p) { if (p && (!c.p || c.p.code !== p.code)) setCode(p); screen('cform'); }
+  $('newClr').onclick = function () { buzz(); openClr(); };
+  $('toClr').onclick = function () { if (!s.busy) screen('clr'); };
+  $('kq').addEventListener('input', function () { kshown = 30; drawClr(); });
+  $('cbody').addEventListener('scroll', function () { if (kshown < ktotal && nearEnd(this)) { kshown += 30; drawClr(); } }, { passive: true });
+
+  function setCode(p) {
+    c.p = p; $('code-val').textContent = p ? p.code : 'Search employee code';
+    if (p) $('code-ava').textContent = initials(p.name); else $('code-ava').innerHTML = icon('i-user');
+    $('facts').hidden = !p;
+    if (p) { rows('facts', info(p)); info(p).forEach(function (r, i) { if (r[2]) $('facts').children[i].className = 'wide'; }); }
+    mark('f-code', p); draft();
+  }
+  function grow(t) { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 3 + 'px'; }
+  function flat(v) { return Array.isArray(v) ? v.map(function (x) { return x.n + ' - ' + x.q; }).join('\n') : v || ''; }
+  TEXT.forEach(function (f, i) {
+    var d = document.createElement('div'), k = f[0]; d.className = 'f';
+    if (i >= 4) {
+      d.innerHTML = '<label class="cap"></label><textarea rows="1" maxlength="2000" placeholder="Leave empty if none"></textarea>';
+      d.firstChild.textContent = f[1]; d.firstChild.htmlFor = d.lastChild.id = 't-' + k;
+      if (k === 'advance') d.lastChild.inputMode = 'decimal';
+      d.lastChild.addEventListener('input', function () { c.v[k] = this.value; grow(this); draft(); });
+      return $('t-dues').appendChild(d);
+    }
+    // Gifts aur samples: naam + qty, ek ke neeche ek
+    d.id = 'g-' + k;
+    d.innerHTML = '<span class="cap"></span><div class="items"><div class="got"></div><div class="addrow"><input placeholder="Item name" maxlength="100" enterkeyhint="next"><input placeholder="Qty" inputmode="numeric" maxlength="7" enterkeyhint="done"><button type="button">' + icon('i-plus') + '</button></div></div>';
+    $('t-gifts').appendChild(d);
+    var box = d.querySelectorAll('input'), name = box[0], qty = box[1], add = d.querySelector('.addrow button');
+    name.setAttribute('aria-label', f[1] + ' item name'); qty.setAttribute('aria-label', f[1] + ' quantity'); add.setAttribute('aria-label', 'Add to ' + f[1]);
+    qty.addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); this.classList.remove('bad'); });
+    name.addEventListener('input', function () { this.classList.remove('bad'); });
+    name.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qty.focus(); } });
+    qty.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (addItem(k)) name.focus(); } });
+    add.onclick = function () { buzz(); if (addItem(k)) name.focus(); };
+  });
+  /** Likha hua item list me jodta hai. Adhura ho to false. */
+  function addItem(k) {
+    var box = $('g-' + k).querySelectorAll('.addrow input'), n = box[0].value.trim(), v = Number(box[1].value);
+    box[0].classList.toggle('bad', !n); box[1].classList.toggle('bad', !(v > 0));
+    if (!n || !(v > 0)) { box[n ? 1 : 0].focus(); return false; }
+    c.v[k] = (Array.isArray(c.v[k]) ? c.v[k] : []).concat({ n: n, q: v });
+    box[0].value = box[1].value = ''; drawItems(k); draft(); return true;
+  }
+  function drawItems(k) {
+    var list = Array.isArray(c.v[k]) ? c.v[k] : [], d = $('g-' + k), got = d.querySelector('.got'), sum = 0;
+    got.innerHTML = '';
+    list.forEach(function (x, i) {
+      sum += x.q;
+      var r = document.createElement('div'); r.className = 'it';
+      r.innerHTML = '<button type="button" class="tx"><span></span><b></b></button><button type="button">' + icon('i-x') + '</button>';
+      r.querySelector('span').textContent = x.n; r.querySelector('b').textContent = x.q;
+      r.firstChild.setAttribute('aria-label', 'Edit ' + x.n + ', quantity ' + x.q); r.lastChild.setAttribute('aria-label', 'Remove ' + x.n);
+      r.lastChild.onclick = function () { buzz(); list.splice(i, 1); drawItems(k); draft(); };
+      // Tap karne par wapas box me aata hai, theek karke dobara jod sakte hain
+      r.firstChild.onclick = function () {
+        var box = d.querySelectorAll('.addrow input');
+        if (box[0].value.trim() && !addItem(k)) return;
+        list = c.v[k]; list.splice(i, 1); drawItems(k); draft(); box[0].value = x.n; box[1].value = x.q; box[1].focus();
+      };
+      got.appendChild(r);
+    });
+    var cap = d.querySelector('.cap'); cap.textContent = TEXT.filter(function (f) { return f[0] === k; })[0][1];
+    if (list.length) { var e = document.createElement('em'); e.textContent = list.length + (list.length === 1 ? ' item' : ' items') + ', qty ' + sum; cap.appendChild(e); }
+  }
+  YESNO.forEach(function (f) {
+    var d = document.createElement('div'); d.id = 'y-' + f[0];
+    d.innerHTML = '<span></span><div class="seg" role="radiogroup"><button type="button" role="radio" data-v="Yes">Yes</button><button type="button" role="radio" data-v="No">No</button><button type="button" role="radio" data-v="NA">NA</button></div>';
+    d.firstChild.textContent = f[1]; d.lastChild.setAttribute('aria-label', f[1]);
+    d.lastChild.onclick = function (e) { var b = e.target.closest('button'); if (b) { buzz(); c.v[f[0]] = b.dataset.v; drawYn(); draft(); } };
+    $(f[0] === 'noc' ? 'y-nocbox' : 'y-items').appendChild(d);
+  });
+  function drawYn() {
+    YESNO.forEach(function (f) {
+      Array.prototype.forEach.call($('y-' + f[0]).lastChild.children, function (b) { b.setAttribute('aria-checked', String(c.v[f[0]] === b.dataset.v)); });
+      if (c.v[f[0]]) $('y-' + f[0]).classList.remove('bad');
+    });
+    if (c.v.noc !== 'Yes') $('noc-add').classList.remove('bad');
+  }
+
+  // ---- Files: chunte hi upload, taki Submit turant ho ----
+  function drawFiles() {
+    function put(id, list) {
+      $(id).innerHTML = '';
+      list.forEach(function (f) {
+        var d = document.createElement('div'); d.className = 'file' + (f.state === 'bad' ? ' bad' : '');
+        d.innerHTML = icon(f.state === 'ok' ? 'i-check' : f.state === 'bad' ? 'i-x' : 'i-clock') + '<div><b></b><small role="status"></small></div>';
+        d.querySelector('b').textContent = f.name;
+        d.querySelector('small').textContent = f.state === 'ok' ? 'Uploaded' : f.state === 'bad' ? f.why : 'Uploading…';
+        if (f.state === 'bad' && f.data) { var a = document.createElement('button'); a.type = 'button'; a.className = 'again'; a.textContent = 'Retry'; a.onclick = function () { sendFile(f); }; d.appendChild(a); }
+        var x = document.createElement('button'); x.type = 'button'; x.innerHTML = icon('i-del'); x.setAttribute('aria-label', 'Remove ' + f.name);
+        x.onclick = function () { if (c.noc === f) c.noc = null; c.files = c.files.filter(function (i) { return i !== f; }); drawFiles(); draft(); };
+        d.appendChild(x); $(id).appendChild(d);
+      });
+    }
+    put('noc-files', c.noc ? [c.noc] : []); put('oth-files', c.files);
+    $('noc-add').hidden = !!c.noc; $('oth-add').hidden = c.files.length >= 10;
+    if (c.noc) $('noc-add').classList.remove('bad');
+  }
+  function readFile(file, done) {
+    function raw() {
+      var r = new FileReader();
+      r.onload = function () { done(String(r.result).split(',')[1] || '', file.type); };
+      r.onerror = function () { done('', ''); };
+      r.readAsDataURL(file);
+    }
+    if (!/^image\//.test(file.type)) return raw();
+    // Photo ko chhota karke bhejna: 5 MB ki photo bhi kuch second me chali jati hai
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, 1800 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url); done(cv.toDataURL('image/jpeg', .8).split(',')[1], 'image/jpeg');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); raw(); };
+    img.src = url;
+  }
+  function addFile(file, kind) {
+    var f = { name: file.name || 'Photo', kind: kind, state: 'up' };
+    if (kind === 'noc') c.noc = f; else if (c.files.length < 10) c.files.push(f); else return snack('You can add up to 10 files.');
+    drawFiles();
+    if (!/^image\/|^application\/pdf$/.test(file.type)) { f.state = 'bad'; f.why = 'Only photos and PDF files'; return drawFiles(); }
+    if (file.type === 'application/pdf' && file.size > 8 * 1024 * 1024) { f.state = 'bad'; f.why = 'Too big. The limit is 8 MB'; return drawFiles(); }
+    readFile(file, function (data, type) {
+      if (!data) { f.state = 'bad'; f.why = 'Could not read this file'; return drawFiles(); }
+      f.data = data; f.type = type; sendFile(f);
+    });
+  }
+  function sendFile(f) {
+    var t = s.token; f.state = 'up'; drawFiles();
+    server('uploadFile', [t, { name: f.name, type: f.type, kind: f.kind, code: c.p ? c.p.code : '', data: f.data }], function (r) {
+      f.id = r.id; f.sign = r.sign; f.state = 'ok'; delete f.data; drawFiles(); draft();
+    }, function (m, off) {
+      f.state = 'bad'; f.why = off ? 'No internet' : String(m).indexOf('SESSION_EXPIRED') !== -1 ? 'Login again, then retry' : m; drawFiles();
+      if (String(m).indexOf('SESSION_EXPIRED') !== -1 && t === s.token) expired();
+    });
+  }
+  $('noc-in').addEventListener('change', function () { if (this.files[0]) { if (!c.v.noc) { c.v.noc = 'Yes'; drawYn(); } addFile(this.files[0], 'noc'); } this.value = ''; });
+  $('oth-in').addEventListener('change', function () { Array.prototype.forEach.call(this.files, function (f) { addFile(f, 'other'); }); this.value = ''; });
+
+  // ---- Adhura form phone me save rehta hai (camera khulne par app band ho jaye tab bhi) ----
+  function slim(f) { return { id: f.id, sign: f.sign, name: f.name, kind: f.kind, state: 'ok' }; }
+  function draft() {
+    if (!native || !s.email) return;
+    var any = c.p || c.noc || c.files.length || Object.keys(c.v).some(function (k) { return c.v[k]; });
+    store.set('draft', any ? JSON.stringify({ email: s.email, p: c.p, v: c.v, noc: c.noc && c.noc.id ? slim(c.noc) : null, files: c.files.filter(function (f) { return f.id; }).map(slim) }) : '');
+  }
+  function loadDraft() {
+    if (!native || c.p || Object.keys(c.v).length) return;
+    var d = null; try { d = JSON.parse(store.get('draft') || 'null'); } catch (e) {}
+    if (!d || d.email !== s.email) return;
+    c.v = d.v; c.noc = d.noc; c.files = d.files; setCode(d.p); showClr();
+  }
+  function showClr() {
+    TEXT.forEach(function (f, i) {
+      if (i >= 4) { $('t-' + f[0]).value = c.v[f[0]] || ''; $('t-' + f[0]).style.height = ''; return; }
+      // Purane version ka text draft: ek item bana do
+      if (typeof c.v[f[0]] === 'string') c.v[f[0]] = c.v[f[0]].split('\n').filter(function (t) { return t.trim(); }).map(function (t) { return { n: t.trim().slice(0, 100), q: 1 }; });
+      Array.prototype.forEach.call($('g-' + f[0]).querySelectorAll('.addrow input'), function (b) { b.value = ''; b.classList.remove('bad'); });
+      drawItems(f[0]);
+    });
+    drawYn(); drawFiles();
+  }
+  function clearClr() { c.v = {}; c.noc = null; c.files = []; c.req = ''; setCode(null); showClr(); $('f-code').classList.remove('bad'); all('.yn .bad', function (e) { e.classList.remove('bad'); }); $('fbody').scrollTop = 0; }
+  showClr();
+
+  $('creview').onclick = function () {
+    var bad = [];
+    // Naam likha par + nahi dabaya: khud jod do. Adhura ho to dikhao.
+    TEXT.slice(0, 4).forEach(function (f) {
+      var box = $('g-' + f[0]).querySelectorAll('.addrow input');
+      if ((box[0].value.trim() || box[1].value) && !addItem(f[0])) bad.push($('g-' + f[0]));
+    });
+    var half = bad.length;
+    $('f-code').classList.toggle('bad', !c.p); if (!c.p) bad.push($('f-code'));
+    YESNO.forEach(function (f) { var e = $('y-' + f[0]), no = !c.v[f[0]]; e.classList.toggle('bad', no); if (no) bad.push(e); });
+    var needNoc = c.v.noc === 'Yes' && !c.noc; $('noc-add').classList.toggle('bad', needNoc); if (needNoc) bad.push($('noc-add'));
+    if (bad.length) {
+      buzz(); $('fbody').scrollTop += bad[0].getBoundingClientRect().top - $('fbody').getBoundingClientRect().top - 60;
+      return snack(half ? 'Enter both item name and quantity.' : !c.p ? 'Select an employee code.' : bad[0] === $('noc-add') ? 'Attach the NOC.' : 'Choose Yes, No or NA for the items in red.');
+    }
+    var all2 = (c.noc ? [c.noc] : []).concat(c.files);
+    if (all2.some(function (f) { return f.state === 'up'; })) return snack('Files are still uploading. Please wait a moment.');
+    if (all2.some(function (f) { return f.state === 'bad'; })) return snack('A file did not upload. Retry or remove it.');
+    rows('sum', [['Emp code', c.p.code]].concat(info(c.p), answers(c.v), [['Attachments', all2.length ? all2.map(function (f) { return f.name; }).join('\n') : 'None']]));
+    onSubmit2 = sendClr; openSheet('confirm'); $('sum').scrollTop = 0;
   };
-  $('another').onclick = function () { screen('form'); };
+  function sendClr(btn) {
+    var values = {}, p = c.p;
+    TEXT.forEach(function (f) { var v = c.v[f[0]] || ''; values[f[0]] = Array.isArray(v) ? v.slice() : v.trim(); }); YESNO.forEach(function (f) { values[f[0]] = c.v[f[0]]; });
+    if (!c.req) c.req = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    var pass = function (f) { return { id: f.id, sign: f.sign }; };
+    var data = { requestId: c.req, code: p.code, values: values, noc: c.noc ? pass(c.noc) : null, files: c.files.map(pass) };
+    sendInfo = p;
+    push(btn, 'submitClearance', data, p.code + ' ' + p.name, 'Clearance', clearClr, 'Fill another clearance', 'cform');
+  }
+  var sendInfo;
   $('logout').onclick = function () {
     if (s.busy) return;
     var n = mine().length;
@@ -860,19 +1623,25 @@
     openSheet('bye');
   };
   $('bye-yes').onclick = function () {
-    server('logout', [s.token], function () {}, function () {});
-    closeSheet(); s.token = ''; s.resume = false; store.set('session', ''); lastCopy = ''; clearForm(); askPin('login');
+    server('logout', [s.token], function () {}, function () {}); alertsOn('');
+    closeSheet(); s.token = ''; s.resume = ''; store.set('session', ''); store.set('clr', ''); store.set('team', ''); lastCopy = ''; s.clr = null; s.team = null; clrAt = 0; s.asAdmin = false; dropAdm(); badge(); tab = 'home'; drawClr(); clearForm(); askPin('login');
   };
   if (native && native.version) {
-    $('ver').hidden = false; $('ver').innerHTML = 'Version ' + native.version() + ' &nbsp;·&nbsp; <b>Check for update</b>';
+    $('ver').hidden = false; $('vno').textContent = 'Version ' + native.version();
     $('ver').onclick = function () { native.checkUpdate(); };
   }
+  $('a-sync').onclick = function () { snack('Getting the latest data…'); clrAt = 0; admBusy = false; refresh(); };
 
   // Android ka back button: true = app ne sambhal liya
   window.appBack = function () {
     if (s.busy) return true;
     if (s.sheet) { closeSheet(); return true; }
-    if (!$('done').hidden || !$('form').hidden) { screen('home'); return true; }
+    if (!$('done').hidden) { screen(tab); return true; }
+    if (!$('form').hidden) { screen('home'); return true; }
+    if (!$('cform').hidden) { screen('clr'); return true; }
+    if (!$('one').hidden) { one = null; screen('adm'); return true; }
+    if (!$('news').hidden) { screen('adm'); return true; }
+    if (!$('clr').hidden || !$('team').hidden || !$('acct').hidden) { screen(base()); return true; }
     if (!$('auth').hidden && (panel === 'otp' || (panel === 'pin' && s.mode !== 'login'))) { $('email').value = s.email; auth('email'); return true; }
     return false;
   };

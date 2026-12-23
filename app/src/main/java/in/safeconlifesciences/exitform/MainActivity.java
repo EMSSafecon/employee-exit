@@ -3,8 +3,10 @@ package in.safeconlifesciences.exitform;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,11 +26,14 @@ public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> picking;
     Uri photo;
+    static volatile boolean visible;
+    volatile boolean openAlerts; // opened by tapping a notification
     final ExecutorService pool = Executors.newFixedThreadPool(2);
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        openAlerts = state == null && getIntent().getBooleanExtra("alerts", false);
         web = new WebView(this);
         web.setBackgroundColor(0xff0b4632);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
@@ -118,8 +123,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getBooleanExtra("alerts", false)) openAlerts = true;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
+        AlertJob.clear(this);
         web.onResume();
         web.evaluateJavascript("window.appResume && appResume()", null);
         Updater.check(this, false);
@@ -127,6 +140,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        visible = false;
         web.onPause();
         super.onPause();
     }
@@ -158,24 +172,24 @@ public class MainActivity extends Activity {
         });
     }
 
-    SharedPreferences prefs() {
-        return getSharedPreferences("app", MODE_PRIVATE);
+    static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("app", MODE_PRIVATE);
     }
 
-    String serverUrl() {
-        String built = getString(R.string.server_url).trim();
-        return built.isEmpty() ? prefs().getString("url", "") : built;
+    static String serverUrl(Context c) {
+        String built = c.getString(R.string.server_url).trim();
+        return built.isEmpty() ? prefs(c).getString("url", "") : built;
     }
 
     class Bridge {
         @JavascriptInterface
         public boolean hasUrl() {
-            return !serverUrl().isEmpty();
+            return !serverUrl(MainActivity.this).isEmpty();
         }
 
         @JavascriptInterface
         public void setUrl(String url) {
-            prefs().edit().putString("url", url).apply();
+            prefs(MainActivity.this).edit().putString("url", url).apply();
         }
 
         @JavascriptInterface
@@ -193,6 +207,29 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Admin login: token starts the phone notifications, empty stops them. */
+        @JavascriptInterface
+        public void setAdmin(final String token) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    AlertJob.set(MainActivity.this, token == null ? "" : token);
+                    if (token != null && !token.isEmpty() && Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 9);
+                    }
+                }
+            });
+        }
+
+        /** True once after a notification was tapped. */
+        @JavascriptInterface
+        public boolean takeOpen() {
+            boolean was = openAlerts;
+            openAlerts = false;
+            return was;
+        }
+
         @JavascriptInterface
         public void haptic() {
             runOnUiThread(new Runnable() {
@@ -205,7 +242,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void call(final int id, final String body) {
-            final String url = serverUrl();
+            final String url = serverUrl(MainActivity.this);
             pool.execute(new Runnable() {
                 @Override
                 public void run() {
