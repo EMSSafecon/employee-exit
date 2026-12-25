@@ -1,0 +1,38 @@
+/* Sirf iPhone wali copy: notch, neeche ki patti aur keyboard */
+:root { --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px); }
+html, body { overscroll-behavior: none; }
+body { -webkit-text-size-adjust: 100%; }
+button, .tabs, .bar, .hero { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app { padding-top: var(--top); }
+@media (display-mode: standalone) and (max-width: 559px) { html, body { height: 100vh; } }
+.tabs { height: calc(68px + var(--low)); padding-bottom: var(--low); }
+#home, #clr, #team, #acct, #adm, #news { padding-bottom: calc(68px + var(--low)); }
+.panel { padding-bottom: calc(24px + var(--low)); }
+.foot { padding-bottom: calc(14px + var(--low)); }
+.sheet { padding-bottom: calc(20px + var(--low)); max-height: calc(98% - var(--top)); }
+#emp { height: calc(98% - var(--top)); padding-bottom: 0; }
+.people { padding-bottom: calc(20px + var(--low)); }
+#done { padding-bottom: calc(24px + var(--low)); }
+.snack { bottom: calc(100px + var(--low)); }
+/* Keyboard khula ho to */
+.kb { --low: 0px; }
+.kb .tabs { display: none; }
+.kb #home, .kb #clr, .kb #team, .kb #acct, .kb #adm, .kb #news { padding-bottom: 0; }
+.kb .hero { display: none; }
+.kb .panel { flex: 1; max-height: none; border-radius: 0; }
+.kb .snack { bottom: 16px; }
+
+.x-update { position: absolute; left: 12px; right: 12px; top: calc(12px + var(--top)); z-index: 30; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 18px; padding: 8px 8px 8px 16px; box-shadow: 0 8px 28px rgba(0,0,0,.3); }
+.x-update span { flex: 1; font-weight: 650; }
+.x-update button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 700; color: var(--soft); }
+.x-update .go { background: #187a4f; color: #fff; }
+.x-install { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 40; overflow-y: auto; background: var(--forest); color: #fff; padding: calc(28px + var(--top)) 24px calc(20px + var(--low)); display: flex; flex-direction: column; }
+.x-install img { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+.x-install h1 { margin-top: 20px; }
+.x-install p { margin-top: 8px; color: #c5e0d3; }
+.x-install ol { list-style: none; margin: 24px 0; padding: 0; }
+.x-install li { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.15); }
+.x-install li:last-child { border: 0; }
+.x-install li i { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--gold); color: #332300; font-style: normal; font-weight: 750; }
+.x-install li span { flex: 1; } .x-install li svg { width: 26px; height: 26px; color: var(--gold); }
+.x-install .skip { margin: auto auto 0; min-height: 44px; padding: 0 16px; color: #c5e0d3; font-weight: 600; text-decoration: underline; }

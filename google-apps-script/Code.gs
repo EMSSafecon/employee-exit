@@ -126,7 +126,8 @@ function doPost(e) {
     checkEmail: checkEmail, requestOtp: requestOtp, verifyOtp: verifyOtp,
     createPassword: createPassword, login: login, logout: logout, home: home, submitForm: submitForm,
     clearance: clearance, uploadFile: uploadFile, submitClearance: submitClearance,
-    adminHome: adminHome, adminLogin: adminLogin, adminAlerts: adminAlerts, adminSeen: adminSeen
+    adminHome: adminHome, adminLogin: adminLogin, adminAlerts: adminAlerts, adminSeen: adminSeen,
+    pushKey: pushKey, pushOn: pushOn
   };
   let out;
   try {
@@ -288,6 +289,7 @@ function submitForm(token, data) {
       safeText_(employee), division, safeText_(reason)]);
   });
   if (!isNew) return { ok: true, mailFailed: false };
+  pushAdmins_();
 
   return {
     ok: true,
@@ -555,6 +557,7 @@ function submitClearance(token, data) {
       .concat(text.map(safeText_), yesNo, [noc, files.join('\n')]));
   });
   if (!isNew) return { ok: true, mailFailed: false };
+  pushAdmins_();
   return {
     ok: true,
     mailFailed: !tellTeam_(email, 'Exit Clearance - ' + p.code + ' ' + p.name, [['Emp Code', p.code], ['Emp Name', p.name], ['Emp HQ', p.hq], ['RSM Name', p.rsm]]
@@ -670,6 +673,169 @@ function adminSeen(token, at) {
     const u = getUser_(email);
     if (at > (u.seen || 0)) { u.seen = at; saveUser_(email, u); }
   });
+}
+
+// ------------------------------- IPHONE NOTIFICATION ---------------------------
+// Nayi exit/clearance save hote hi admin ke iPhone ko ishaara (Web Push) jata hai, app band ho tab bhi.
+// Ishaare me koi data nahi hota. Naam wagairah phone apne login se khud poochta hai. Ye muft hai.
+
+const PUSH_HOST = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com)\//;
+const PUSH_LIMIT = 20;           // kul kitne admin phone
+
+/** Jaanch ke liye haath se Run karein: sabhi jude hue admin phone par notification jana chahiye. */
+function testNotification() {
+  const n = pushList_().length;
+  if (!n) return console.warn('Koi admin phone juda nahi hai. iPhone me admin login karke "Turn on" dabayein.');
+  console.log('Jude hue phone: ' + n + ' | Jawab (201 = sahi): ' + sendPush_().join(', '));
+}
+
+function pushKey(token) {
+  requireAdmin_(token);
+  return vapid_().pub;
+}
+
+function pushOn(token, endpoint) {
+  const email = requireAdmin_(token);
+  endpoint = String(endpoint || '');
+  if (endpoint.length > 600 || !PUSH_HOST.test(endpoint)) throw new Error('Notifications are not supported on this phone.');
+  const ses = hash_('ses|' + token);
+  withLock_(function () {
+    const list = pushList_().filter(function (x) { return x.url !== endpoint && x.ses !== ses; });
+    savePush_(list.concat({ url: endpoint, ses: ses, email: email }).slice(-PUSH_LIMIT));
+  });
+  return true;
+}
+
+function pushList_() {
+  const props = PropertiesService.getScriptProperties(), list = [];
+  for (let i = 0; i < PUSH_LIMIT; i++) {
+    const v = props.getProperty('PUSH_' + i);
+    if (!v) break;
+    list.push(JSON.parse(v));
+  }
+  return list;
+}
+
+function savePush_(list) {
+  const props = PropertiesService.getScriptProperties();
+  for (let i = 0; i < PUSH_LIMIT; i++) {
+    if (list[i]) props.setProperty('PUSH_' + i, JSON.stringify(list[i]));
+    else props.deleteProperty('PUSH_' + i);
+  }
+}
+
+/** Notification fail ho to bhi entry par koi asar nahi */
+function pushAdmins_() {
+  try { sendPush_(); } catch (e) { console.error('Notification failed: ' + e.message); }
+}
+
+function sendPush_() {
+  const gone = {}, list = pushList_().filter(function (x) {
+    // Logout, naya password ya admin hatne ke baad us phone par kuch nahi jata
+    const user = isAdmin_(x.email) && getUser_(x.email);
+    const ok = user && (user.sessions || []).indexOf(x.ses) !== -1;
+    if (!ok) gone[x.url] = true;
+    return ok;
+  });
+  const codes = !list.length ? [] : UrlFetchApp.fetchAll(list.map(function (x) {
+    return {
+      url: x.url, method: 'post', payload: '', muteHttpExceptions: true,
+      headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + pushToken_(/^https:\/\/[^\/]+/.exec(x.url)[0]) + ', k=' + vapid_().pub }
+    };
+  })).map(function (r, i) {
+    const code = r.getResponseCode();
+    if (code === 404 || code === 410) gone[list[i].url] = true;   // app phone se hata di gayi
+    else if (code >= 300) console.error('Notification ' + code + ': ' + r.getContentText().slice(0, 200));
+    return code;
+  });
+  if (Object.keys(gone).length) withLock_(function () { savePush_(pushList_().filter(function (x) { return !gone[x.url]; })); });
+  return codes;
+}
+
+/** Push server ko pehchaan (VAPID, ES256). 5 ghante cache me rehti hai. */
+function pushToken_(origin) {
+  const cache = CacheService.getScriptCache(), key = 'VAPID_' + origin;
+  const old = cache.get(key);
+  if (old) return old;
+  const part = function (o) { return b64url_(Utilities.newBlob(JSON.stringify(o)).getBytes()); };
+  const text = part({ typ: 'JWT', alg: 'ES256' }) + '.' +
+    part({ aud: origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + adminEmails_()[0] });
+  const jwt = text + '.' + sign_(text, vapid_().key);
+  cache.put(key, jwt, 5 * 3600);
+  return jwt;
+}
+
+function vapid_() {
+  if (MEMO_.vapid) return MEMO_.vapid;
+  const props = PropertiesService.getScriptProperties();
+  const key = number_(Utilities.computeHmacSha256Signature('vapid-key', getSecret_())) % (EC.n - N1_) + N1_;
+  let pub = props.getProperty('VAPID_PUB');
+  if (!pub) {
+    const q = ecTimes_(key);
+    pub = b64url_([4].concat(bytes32_(q[0]), bytes32_(q[1])));
+    props.setProperty('VAPID_PUB', pub);
+  }
+  return MEMO_.vapid = { key: key, pub: pub };
+}
+
+// Apps Script me ES256 sign ka function nahi hai, isliye P-256 ka hisaab yahan hai
+// Apps Script ka editor 1n jaisa likha number nahi samajhta, isliye BigInt() se
+const N0_ = BigInt(0), N1_ = BigInt(1), N2_ = BigInt(2), N3_ = BigInt(3);
+const EC = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  g: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+    BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
+};
+
+function mod_(a, m) { const r = a % m; return r < N0_ ? r + m : r; }
+
+function inverse_(a, m) {
+  let r0 = m, r1 = mod_(a, m), t0 = N0_, t1 = N1_;
+  while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; }
+  return mod_(t0, m);
+}
+
+/** k x G */
+function ecTimes_(k) {
+  const p = EC.p;
+  const add = function (a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    let s;
+    if (a[0] === b[0]) {
+      if (mod_(a[1] + b[1], p) === N0_) return null;
+      s = (N3_ * a[0] * a[0] - N3_) * inverse_(N2_ * a[1], p);
+    } else s = (b[1] - a[1]) * inverse_(b[0] - a[0], p);
+    s = mod_(s, p);
+    const x = mod_(s * s - a[0] - b[0], p);
+    return [x, mod_(s * (a[0] - x) - a[1], p)];
+  };
+  let out = null, step = EC.g;
+  for (; k > N0_; k >>= N1_) { if (k & N1_) out = add(out, step); step = add(step, step); }
+  return out;
+}
+
+function sign_(text, key) {
+  const n = EC.n, z = number_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text));
+  for (let i = 0; ; i++) {
+    const k = number_(Utilities.computeHmacSha256Signature('vapid-k|' + i + '|' + text, getSecret_())) % (n - N1_) + N1_;
+    const r = ecTimes_(k)[0] % n, s = mod_(inverse_(k, n) * (z + r * key), n);
+    if (r && s) return b64url_(bytes32_(r).concat(bytes32_(s)));
+  }
+}
+
+function number_(bytes) {
+  return BigInt('0x' + bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''));
+}
+
+function bytes32_(v) {
+  return v.toString(16).padStart(64, '0').match(/../g).map(function (h) { return parseInt(h, 16); });
+}
+
+function b64url_(bytes) {
+  // Apps Script ke bytes -128 se 127 hote hain
+  return Utilities.base64EncodeWebSafe(bytes.map(function (b) { return b > 127 ? b - 256 : b; })).replace(/=+$/, '');
 }
 
 // ------------------------------- HELPERS ---------------------------------------

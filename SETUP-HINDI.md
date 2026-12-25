@@ -47,3 +47,42 @@
 - Email pehle column O me dekhi jati hai. O me kahin bhi mile to data sirf O ke hisab se aata hai.
 - O me kahin na mile aur Q me ho to data Q ke hisab se aata hai.
 - Column badalna ho to `EMAIL_COLUMN` aur `EMAIL_COLUMN_2` badlein.
+
+## 7. iPhone app
+iPhone me APK install nahi hoti. iPhone par EMS ek link se install hoti hai aur Home Screen par app ki tarah chalti hai.
+Mac, App Store ya Apple ki fees ki zaroorat nahi. GitHub Pages (Public repo), Apps Script aur notification sab muft hain.
+
+**Pehle server (admin notification ke liye):**
+1. Purane `Code.gs` se `ADMIN_EMAILS`, `TEAM_EMAILS` aur jo bhi setting aapne badli ho, wo note kar lein.
+2. Naya `Code.gs` paste karein aur wahi settings dobara bharein. `ADMIN_EMAILS` khali na rahe.
+3. **setup** Run karein aur nayi permission **Allow** karein (notification bhejne ke liye). Iske bina Deploy na karein.
+4. **Deploy > Manage deployments > Edit > New version > Deploy**.
+
+**Phir GitHub (isi kram me):**
+1. GitHub repo me **Settings > Pages** kholein. **Source** me **GitHub Actions** chunein.
+2. Is ZIP se `ios` folder aur `.github/workflows/iphone.yml` repo me upload karke **Commit** karein.
+   `.github` folder na dikhe to GitHub par **Add file > Create new file** karein, naam me `.github/workflows/iphone.yml` likhein
+   aur file ka content paste karein.
+3. **Actions > Build iPhone app** me hara tick aane par use kholein. Wahan `https://<username>.github.io/<repo>/` jaisa link milega.
+   Laal nishan aaye to pehle step 1 dekhein, phir **Re-run all jobs** karein.
+
+`SHEET_API_URL` secret wahi hai jo APK ke liye pehle se laga hai.
+
+**Staff ke iPhone par:**
+1. Link **Safari** me kholein.
+2. **Share** dabayein (na dikhe to pehle **•••**), phir **Add to Home Screen**, phir **Add**.
+   **Open as Web App** dikhe to use ON rakhein.
+3. Home Screen se **EMS** kholein aur wahin login karein.
+
+**Android se farak:**
+- Update: `Index.html` badal kar Commit karne par iPhone me bhi "Update available" aata hai.
+- Notification iPhone par turant aata hai, Android par pehle ki tarah lagbhag 15 minute me.
+- Home Screen se icon hatane par us phone ki login aur upload na hui entries mit jati hain.
+
+**Admin ka iPhone notification:**
+1. iPhone me iOS 16.4 ya naya hona chahiye, aur EMS Home Screen se khuli honi chahiye (Safari me nahi).
+2. Admin email se login karein. Upar **Turn on** dabayein, phir **Allow**.
+3. Jaanch: Apps Script me **testNotification** Run karein. iPhone par notification aana chahiye aur log me **201** dikhna chahiye.
+   Is jaanch me "New entry in EMS" likha aa sakta hai. Asli entry par employee ka naam aata hai.
+4. Galti se Don't Allow daba diya ho to iPhone ki **Settings > Notifications > EMS** me ON karein.
+Logout karne par us phone par notification band ho jata hai.
