@@ -35,4 +35,14 @@ button, .tabs, .bar, .hero { -webkit-user-select: none; user-select: none; -webk
 .x-install li:last-child { border: 0; }
 .x-install li i { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--gold); color: #332300; font-style: normal; font-weight: 750; }
 .x-install li span { flex: 1; } .x-install li svg { width: 26px; height: 26px; color: var(--gold); }
-.x-install .skip { margin: auto auto 0; min-height: 44px; padding: 0 16px; color: #c5e0d3; font-weight: 600; text-decoration: underline; }
+.x-install .skip { margin-top: auto; flex: none; background: var(--gold); color: #332300; }
+.x-fail { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 99; background: #fff; color: #8f1d1d; padding: 14px; border-radius: 12px; font-size: 14px; word-break: break-word; }
+
+/* Purane iPhone (iOS 14 aur neeche): gap ki jagah margin */
+.nogap .box > * + *, .nogap .who > * + *, .nogap .entries button > * + *, .nogap .it .tx > * + *, .nogap .yn > div > * + *, .nogap .file > * + *, .nogap [style*="gap"] > * + * { margin-left: 12px; }
+.nogap .pick > * + *, .nogap .fhead > * + *, .nogap .rowbtn > * + *, .nogap .people button > * + *, .nogap .x-install li > * + * { margin-left: 14px; }
+.nogap .bar .btn.gold > * + *, .nogap .attach > * + * { margin-left: 10px; }
+.nogap .stats > * + *, .nogap .links > * + * { margin-left: 16px; }
+.nogap .dots > * + * { margin-left: 20px; }
+.nogap .x-update > * + * { margin-left: 8px; }
+.nogap .tabs button > * + * { margin-top: 3px; }

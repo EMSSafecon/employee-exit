@@ -12,6 +12,16 @@
   var admin = '', opened = /[?&]alerts/.test(location.search);
   if (opened) history.replaceState(null, '', './');
 
+  // App khulte hi atak jaye to khaali page ki jagah wajah dikhe
+  var started = false;
+  window.addEventListener('error', function (e) {
+    if (started || !e.message || document.querySelector('.x-fail')) return;
+    var box = document.createElement('div');
+    box.className = 'x-fail';
+    box.textContent = 'EMS could not start. Send a screenshot of this to your admin: ' + e.message + ' (' + (e.lineno || 0) + ') ' + navigator.userAgent;
+    (document.body || document.documentElement).appendChild(box);
+  });
+
   function serverUrl() {
     if (BUILT) return BUILT;
     try { return localStorage.getItem('serverUrl') || ''; } catch (e) { return ''; }
@@ -23,10 +33,11 @@
   function post(body) {
     var url = serverUrl();
     if (!LINK.test(url)) return Promise.resolve(failed('Server link is not set up correctly.'));
-    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 90000);
+    var stop = window.AbortController ? new AbortController() : null;   // iOS 11.3 se purane me nahi hota
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 90000);
     return fetch(url, {
       method: 'POST', body: body, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: stop.signal
+      credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: stop ? stop.signal : undefined
     }).then(function (r) {
       if (!r.ok) return offline('Server is not responding (' + r.status + '). Please try again.');
       return r.text().then(function (t) { return t.trim().charAt(0) === '{' ? t : failed('Server link is not set up correctly.'); });
@@ -186,13 +197,25 @@
       '<li><i>2</i><span>Scroll down and tap <b>Add to Home Screen</b>.</span>' + ADD + '</li>' +
       '<li><i>3</i><span>Keep <b>Open as Web App</b> on if you see it, then tap <b>Add</b>.</span></li>' +
       '<li><i>4</i><span>Open <b>EMS</b> from your Home Screen and login there.</span></li></ol>';
-    var skip = el('button', 'skip', 'Use in browser instead');
+    var skip = el('button', 'btn skip', 'Open EMS without installing');
     skip.onclick = function () { box.remove(); };
     box.appendChild(skip);
     document.getElementById('app').appendChild(box);
   }
 
+  /** iOS 14 aur purane Safari me flex ka gap nahi chalta: app.css me .nogap uski jagah margin deta hai */
+  function oldGap() {
+    var t = document.createElement('div');
+    t.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+    t.appendChild(document.createElement('i')); t.appendChild(document.createElement('i'));
+    document.body.appendChild(t);
+    if (t.scrollHeight !== 1) document.documentElement.classList.add('nogap');
+    document.body.removeChild(t);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () { started = true; }, 3000);
+    oldGap();
     clearShown();
     if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
     document.addEventListener('focusout', function () { setTimeout(fit, 60); });

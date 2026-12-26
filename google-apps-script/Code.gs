@@ -18,7 +18,7 @@ const CONFIG = {
 
   // ADMIN LOGIN: ye email sabhi ke login ka data dekh sakti hai. Sheet me likhne ki zaroorat nahi.
   // Kai admin comma se: 'hr@x.in,director@x.in'. Khali '' = koi admin nahi
-  ADMIN_EMAILS: 'hr@wellcon.co.in',
+  ADMIN_EMAILS: '',
   // true = har nayi exit/clearance par admin ko mail bhi jaye (roz ki mail limit me se kategi)
   ADMIN_MAIL: false,
 
@@ -70,12 +70,13 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const FILE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 const REFRESH_MINUTES = 10;      // employee list itni der me apne aap taaza hoti hai
 const RESPONSE_HEADERS = ['Timestamp', 'Email', 'Resignation Date', 'Employee', 'Division', 'Reason of Exit'];
+const STATUS_COLUMN = 7;         // Exit tab ka column G: admin ka Approved / Rejected
 
 /** Deploy karne se pehle ise EK BAAR Run karein (permission + checking + speed). */
 function setup() {
   getSecret_();
   const emails = Object.keys(refreshIndex_()).length;
-  getResponseSheet_();
+  statusHeading_(getResponseSheet_());
   getClearanceSheet_();
   getFolder_();
   try {
@@ -126,7 +127,7 @@ function doPost(e) {
     checkEmail: checkEmail, requestOtp: requestOtp, verifyOtp: verifyOtp,
     createPassword: createPassword, login: login, logout: logout, home: home, submitForm: submitForm,
     clearance: clearance, uploadFile: uploadFile, submitClearance: submitClearance,
-    adminHome: adminHome, adminLogin: adminLogin, adminAlerts: adminAlerts, adminSeen: adminSeen,
+    adminHome: adminHome, adminLogin: adminLogin, adminAlerts: adminAlerts, adminSeen: adminSeen, adminDecide: adminDecide,
     pushKey: pushKey, pushOn: pushOn
   };
   let out;
@@ -259,7 +260,9 @@ function home(token) {
   const out = {
     email: email, employees: employeesFor_(email), divisions: CONFIG.DIVISIONS,
     admin: isAdmin_(email), listed: has_(getIndex_(), email),
-    notifiesTeam: !!CONFIG.TEAM_EMAILS, history: historyFor_(email), team: teamFor_(email)
+    notifiesTeam: !!CONFIG.TEAM_EMAILS, team: teamFor_(email),
+    // Admin ka faisla sirf admin screen par dikhta hai
+    history: historyFor_(email).map(function (x) { return { email: x.email, at: x.at, date: x.date, employee: x.employee, division: x.division, reason: x.reason }; })
   };
   // Ek hi baar me sab kuch, taki app ko teen baar server na jana pade
   try { out.clearance = clearanceFor_(email); } catch (e) { out.clearanceError = e.message; }
@@ -567,7 +570,7 @@ function submitClearance(token, data) {
 }
 
 // ------------------------------- ADMIN -----------------------------------------
-// Admin sirf dekhta hai. Neeche ke har function me pehle requireAdmin_ se jaanch hoti hai.
+// Admin sab dekhta hai aur exit ko Approve/Reject karta hai. Neeche ke har function me pehle requireAdmin_ se jaanch hoti hai.
 
 const ALERT_LIMIT = 100;
 
@@ -613,6 +616,42 @@ function adminHome(token) {
     total: { team: none.all.team, vacant: none.all.vacant, exits: exitRows_().length, done: clearRows_().items.length, wait: Object.keys(waiting).length },
     alerts: alerts_(0), seen: seenTill_(email)
   };
+}
+
+/** Admin ka faisla usi exit ki row me column G me likhta hai. Baad me badla bhi ja sakta hai. */
+function adminDecide(token, exit, status) {
+  requireAdmin_(token);
+  exit = exit || {};
+  if (status !== 'Approved' && status !== 'Rejected') throw new Error('Please choose Approve or Reject.');
+  return withLock_(function () {
+    // Row number par bharosa nahi: sheet sort ho ya row hate, tab bhi sahi exit mile
+    MEMO_.exits = null; MEMO_.history = {};
+    const hits = [];
+    exitRows_().forEach(function (x, i) {
+      if (x.at === exit.at && x.email === exit.email && x.employee === exit.employee && x.date === exit.date) hits.push(i);
+    });
+    if (!hits.length) throw new Error('This exit is not in the sheet now. Close and open the app again.');
+    if (hits.length > 1) throw new Error('This exit is in the sheet more than once. Remove the duplicate row first.');
+    const sheet = getResponseSheet_();
+    statusHeading_(sheet);
+    const cell = sheet.getRange(hits[0] + 2, STATUS_COLUMN), old = String(cell.getValue()).trim();
+    if (old && !status_(old)) throw new Error('Column G of this row already has other text: ' + old.slice(0, 40));
+    cell.setValue(status);
+    SpreadsheetApp.flush();
+    return { status: status };
+  });
+}
+
+function status_(v) {
+  const t = String(v === undefined ? '' : v).trim().toLowerCase();
+  return t === 'approved' ? 'Approved' : t === 'rejected' ? 'Rejected' : '';
+}
+
+/** Column G ka heading khali ho to "Status" likhta hai */
+function statusHeading_(sheet) {
+  if (sheet.getMaxColumns() < STATUS_COLUMN) sheet.insertColumnsAfter(sheet.getMaxColumns(), STATUS_COLUMN - sheet.getMaxColumns());
+  const head = sheet.getRange(1, STATUS_COLUMN);
+  if (!String(head.getValue()).trim()) head.setValue('Status').setFontWeight('bold').setBackground('#4caf50').setFontColor('#ffffff');
 }
 
 /** Team me sabse zyada baar aaya reporting head: search me kaam aata hai */
@@ -894,10 +933,10 @@ function exitRows_() {
   const sheet = getResponseSheet_(), last = sheet.getLastRow();
   if (last < 2) return MEMO_.exits = [];
   const toIso = isoMaker_(sheet.getParent().getSpreadsheetTimeZone());
-  return MEMO_.exits = sheet.getRange(2, 1, last - 1, RESPONSE_HEADERS.length).getValues().map(function (r) {
+  return MEMO_.exits = sheet.getRange(2, 1, last - 1, Math.min(STATUS_COLUMN, sheet.getMaxColumns())).getValues().map(function (r) {
     return {
       email: cleanEmail_(r[1]), at: r[0] instanceof Date ? r[0].getTime() : 0, date: toIso(r[2]),
-      employee: String(r[3]), division: String(r[4]), reason: String(r[5])
+      employee: String(r[3]), division: String(r[4]), reason: String(r[5]), status: status_(r[STATUS_COLUMN - 1])
     };
   });
 }

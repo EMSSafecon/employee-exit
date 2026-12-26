@@ -135,6 +135,9 @@
   .entries .mid { flex: 1; min-width: 0; } .entries .mid b { display: block; font-weight: 650; overflow-wrap: anywhere; }
   .entries .mid small { display: block; color: var(--soft); font-size: 14px; }
   .entries .tag { flex: none; font-size: 12.5px; font-weight: 700; color: var(--forest); background: var(--mint); border-radius: 8px; padding: 3px 9px; }
+  .entries .tag.st-w { background: #fdeecb; color: #6b4700; } .entries .tag.st-r { background: #fbe3e1; color: var(--bad); }
+  #d-dec { grid-template-columns: 1fr 1fr; } #d-dec.single { grid-template-columns: 1fr; }
+  #d-err { color: var(--bad); font-weight: 600; margin: 0 0 10px; }
   .entries .wait .ava { background: #fdeecb; color: #6b4700; } .entries .wait small { color: #7a5200; font-weight: 550; }
   .entries .fail .ava { background: #fbe3e1; color: var(--bad); } .entries .fail small { color: var(--bad); font-weight: 550; }
   .ver { display: block; margin: 22px auto 0; min-height: 44px; padding: 0 12px; color: var(--soft); font-size: 13.5px; }
@@ -528,6 +531,8 @@
     <div class="grab"></div>
     <div class="shead"><h2 id="d-name"></h2><button class="round" data-close aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <dl id="d-list" style="margin-top:0"></dl>
+    <p id="d-err" role="alert" hidden></p>
+    <div class="two" id="d-dec" hidden><button class="btn red" id="d-no"></button><button class="btn" id="d-yes"></button></div>
     <div class="two" id="d-act" hidden><button class="btn quiet" id="d-del">Delete</button><button class="btn" id="d-try">Try again</button></div>
   </div>
   <div class="sheet" id="bye" role="dialog" aria-modal="true" aria-label="Log out">
@@ -916,10 +921,13 @@
     $('d-name').textContent = nice(e.employee).name;
     rows('d-list', (nice(e.employee).sub ? [['Employee', nice(e.employee).sub]] : []).concat([['Resignation date', shortDate(e.date, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })], ['Division', e.division], ['Reason of exit', e.reason || 'Not given'],
       [x ? 'Filled on' : 'Submitted on', e.at ? new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : 'Not known']], filledBy(e))
+      .concat(!x && canDecide(e) ? [['Status', e.status || 'Pending']] : [])
       .concat(x && x.error ? [['Why it was not uploaded', x.error]] : []));
     showDetail(x);
+    if (!x && canDecide(e)) decision(e);
   }
   function showDetail(x) {
+    $('d-dec').hidden = true; $('d-err').hidden = true;
     $('d-act').hidden = !(x && x.error);
     if (x) {
       $('d-del').onclick = function () { closeSheet(); drop(x.data.requestId); };
@@ -928,6 +936,40 @@
       };
     }
     openSheet('detail');
+  }
+  // Admin: exit ko Approve ya Reject. Server purana ho to status aata hi nahi, tab button bhi nahi dikhte
+  function canDecide(e) { return s.asAdmin && e.status !== undefined; }
+  function sameExit(a, b) { return a.at === b.at && a.email === b.email && a.employee === b.employee && a.date === b.date; }
+  var decided = [];
+  /** Jo list faisle se pehle mangi thi wo purana status la sakti hai: us par naya faisla laga do */
+  function applyDecided(list, since) {
+    decided.forEach(function (d) { if (d.when >= since) list.forEach(function (e) { if (sameExit(e, d.e)) e.status = d.e.status; }); });
+  }
+  function admExits(a) { return a.alerts.filter(function (x) { return x.type === 'exit'; }).map(function (x) { return x.item; }); }
+  function decision(e) {
+    $('d-dec').hidden = false; $('d-dec').className = 'two' + (e.status ? ' single' : '');
+    [['d-yes', 'Approved', 'Approve'], ['d-no', 'Rejected', 'Reject']].forEach(function (d) {
+      var b = $(d[0]);
+      b.hidden = e.status === d[1]; b.textContent = e.status ? 'Change to ' + d[1] : d[2];
+      b.onclick = function () {
+        buzz(); $('d-err').hidden = true;
+        call(b, 'adminDecide', [s.token, { at: e.at, email: e.email, employee: e.employee, date: e.date }, d[1]], function (r) {
+          decided = decided.concat({ when: Date.now(), e: { at: e.at, email: e.email, employee: e.employee, date: e.date, status: r.status } }).slice(-50);
+          e.status = r.status;
+          if (s.adm) { applyDecided(admExits(s.adm), 0); keep('adm', s.adm); }
+          Object.keys(logs).forEach(function (m) { if (logs[m]) applyDecided(logs[m].history, 0); });
+          closeSheet(); drawNews(); drawOne();
+          snack(nice(e.employee).name + ': ' + r.status + '. Saved in the sheet.');
+        }, function (m, off) {
+          $('d-err').textContent = off ? 'Not saved. Check your internet and try again.' : m; $('d-err').hidden = false;
+        });
+      };
+    });
+  }
+  function statusTag(e, d) {
+    if (e.status === undefined) return d;
+    d.tag = e.status || 'Pending'; d.tagCls = e.status === 'Rejected' ? ' st-r' : e.status ? '' : ' st-w';
+    return d;
   }
   $('hq').addEventListener('input', function () { shown = 30; drawHome(); });
   $('hbody').addEventListener('scroll', function () { if (shown < total && nearEnd(this)) { shown += 30; drawHome(); } }, { passive: true });
@@ -1246,7 +1288,7 @@
       if (d.ico) b.firstChild.innerHTML = icon(d.ico); else b.firstChild.textContent = initials(d.name);
       b.querySelector('b').textContent = d.name; b.querySelector('small').textContent = d.sub; b.querySelector('small').style.whiteSpace = 'pre-line';
       if (d.tag || d.num !== undefined) {
-        var g = document.createElement('span'); g.className = d.num !== undefined ? 'num' : 'tag' + (d.isNew ? ' new' : '');
+        var g = document.createElement('span'); g.className = d.num !== undefined ? 'num' : 'tag' + (d.isNew ? ' new' : d.tagCls || '');
         g.textContent = d.num !== undefined ? d.num : d.tag; b.appendChild(g);
       }
       if (d.tap) b.onclick = d.tap;
@@ -1255,11 +1297,12 @@
   }
   function loadAdm() {
     if (!s.token || admBusy) return;
-    var t = s.token; admBusy = true; $('gsync').textContent = 'Updating…';
+    var t = s.token, from = Date.now(); admBusy = true; $('gsync').textContent = 'Updating…';
     server('adminHome', [t], function (r) {
       admBusy = false; $('gsync').textContent = 'Employees';
       if (t !== s.token) return;
       if (s.adm) r.seen = Math.max(r.seen, s.adm.seen);
+      applyDecided(admExits(r), from);
       s.adm = r; s.listed = r.listed; admAt = Date.now(); keep('adm', r); role();
       drawAdm(); drawNews(); badge();
       if (r.clearanceError) snack('Clearance counts are not available: ' + r.clearanceError);
@@ -1311,9 +1354,10 @@
     screen('one'); $('obody').scrollTop = 0; drawOne(); loadOne(m);
   }
   function loadOne(m) {
-    var t = s.token;
+    var t = s.token, from = Date.now();
     server('adminLogin', [t, m], function (r) {
       if (t !== s.token) return;
+      applyDecided(r.history, from);
       logs[m] = r; if (one === m) drawOne();
       if (r.clearanceError && one === m) snack('Clearance is not available: ' + r.clearanceError);
     }, function (e, off) {
@@ -1344,8 +1388,8 @@
           sub: (vac ? ['Vacant', p.role, p.division] : [p.code, p.hq]).filter(Boolean).join(' · '), tap: function () { person(p, vac); } };
       });
     } else if (ov === 'exits') {
-      group('', d.history, function (e) { return e.employee + ' ' + e.division + ' ' + shortDate(e.date); }, function (e) {
-        return { name: nice(e.employee).name, sub: 'Resigned ' + shortDate(e.date), tag: e.division, tap: function () { detail(e); } };
+      group('', d.history, function (e) { return e.employee + ' ' + e.division + ' ' + shortDate(e.date) + ' ' + (e.status || 'pending'); }, function (e) {
+        return statusTag(e, { name: nice(e.employee).name, sub: 'Resigned ' + shortDate(e.date) + (e.status === undefined ? '' : ' · ' + e.division), tag: e.division, tap: function () { detail(e); } });
       });
     } else {
       var find = function (e) { return [e.code, nice(e.name).name, e.hq].join(' '); };
@@ -1375,9 +1419,12 @@
       para('month', d === today ? 'Today' : d === yest ? 'Yesterday' : shortDate(d), out);
       card(by[d], function (x) {
         var exit = x.type === 'exit';
-        return { cls: exit ? '' : 'ok', ico: exit ? 'i-out' : 'i-check', name: alertName(x), isNew: x.at > cut, tag: x.at > cut ? 'New' : '',
+        var d = { cls: exit ? '' : 'ok', ico: exit ? 'i-out' : 'i-check', name: alertName(x), isNew: x.at > cut, tag: x.at > cut ? 'New' : '',
           sub: (exit ? 'Exit' : 'Clearance') + ' filled by ' + loginName(x.item.email) + '\n' + new Date(x.at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }) + (exit ? ' · ' + x.item.division : ' · ' + x.item.code),
           tap: function () { exit ? detail(x.item) : clrDetail(x.item); } };
+        // Nayi exit par "New", dekhne ke baad uska status
+        if (exit && (!d.isNew || x.item.status)) { d.isNew = false; statusTag(x.item, d); }
+        return d;
       }, out);
     });
     if (!days.length) para('empty', a ? 'No exit or clearance has been filled yet.' : 'Loading…', out);

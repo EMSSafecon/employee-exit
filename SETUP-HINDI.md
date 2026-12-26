@@ -86,3 +86,9 @@ Mac, App Store ya Apple ki fees ki zaroorat nahi. GitHub Pages (Public repo), Ap
    Is jaanch me "New entry in EMS" likha aa sakta hai. Asli entry par employee ka naam aata hai.
 4. Galti se Don't Allow daba diya ho to iPhone ki **Settings > Notifications > EMS** me ON karein.
 Logout karne par us phone par notification band ho jata hai.
+
+## 8. Exit Approve / Reject (admin)
+- Admin login me **Notifications** ya **Logins > koi login > Exits** me exit par tap karein. Neeche **Approve** aur **Reject** hain.
+- Faisla `Exit Form Responses` tab ke **column G (Status)** me usi exit ki row me jata hai. Baad me badla bhi ja sakta hai.
+- Column G me sirf Approved / Rejected rakhein. Kuch aur likha ho to app use mitati nahi, error dikhati hai.
+- Exit bharne wale ko status app me nahi dikhta.
