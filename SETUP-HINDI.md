@@ -92,3 +92,12 @@ Logout karne par us phone par notification band ho jata hai.
 - Faisla `Exit Form Responses` tab ke **column G (Status)** me usi exit ki row me jata hai. Baad me badla bhi ja sakta hai.
 - Column G me sirf Approved / Rejected rakhein. Kuch aur likha ho to app use mitati nahi, error dikhati hai.
 - Exit bharne wale ko status app me nahi dikhta.
+
+## 9. Team head login (column S aur U)
+- `Resources Exc SD` ke column **S** ya **U** me jiski email ID hai, wo usi email se login kare. Pehli baar OTP se password banega.
+- Use admin jaisi screen milti hai, par sirf un employees ki jinke saamne S ya U me uski email hai: login ke hisab se employees, vacant, exits aur clearance.
+- Uski team ki nayi exit/clearance par use bhi notification aata hai. Status dikhta hai, par Approve/Reject sirf admin kar sakta hai.
+- Jo O/Q me bhi hai, wo **Account > Open my own team and forms** se apni purani screen par ja sakta hai. App agli baar wahi screen kholti hai.
+- S/U me naam nahi, email ID honi chahiye. Ek se zyada email comma se. Column badalne hon to `Code.gs` me `HEAD_COLUMNS` badlein.
+- Employee sheet se hat jaye tab bhi uski exit usi head ko dikhti hai jo exit bharte waqt tha. Is version se pehle hat chuke
+  employees ki purani exit us login ke sabhi heads ko dikhti hai.

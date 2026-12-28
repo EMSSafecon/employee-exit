@@ -15,6 +15,9 @@ const CONFIG = {
   EMAIL_COLUMN: 'O',
   // Jo email column O me kahin bhi na mile, uska login aur data is column ke hisab se chalta hai. Khali '' = band
   EMAIL_COLUMN_2: 'Q',
+  // TEAM HEAD: in columns me jiski email ho, use admin jaisi screen milti hai, par sirf un rows ki jinme uski email hai.
+  // Nayi exit/clearance ka notification bhi aata hai. Approve/Reject nahi kar sakta. Khali [] = band
+  HEAD_COLUMNS: ['S', 'U'],
 
   // ADMIN LOGIN: ye email sabhi ke login ka data dekh sakti hai. Sheet me likhne ki zaroorat nahi.
   // Kai admin comma se: 'hr@x.in,director@x.in'. Khali '' = koi admin nahi
@@ -98,6 +101,10 @@ function setup() {
   const teams = getTeams_();
   const fromQ = Object.keys(teams).filter(function (m) { return teams[m].src === CONFIG.EMAIL_COLUMN_2; });
   console.log('Column ' + CONFIG.EMAIL_COLUMN_2 + ' se chalne wale login: ' + fromQ.length + (fromQ.length ? ' (' + fromQ.slice(0, 20).join(', ') + ')' : ''));
+  const heads = Object.keys(getHeads_());
+  rememberHeads_(exitRows_().map(function (x) { return x.employee; }));
+  console.log('Column ' + CONFIG.HEAD_COLUMNS.join(' aur ') + ' ke team head login: ' + heads.length + (heads.length ? ' (' + heads.slice(0, 30).join(', ') + ')' : ''));
+  if (CONFIG.HEAD_COLUMNS.length && !heads.length) console.warn('Column ' + CONFIG.HEAD_COLUMNS.join(' / ') + ' me koi email nahi mili. Wahan naam nahi, email ID honi chahiye.');
   if (adminEmails_().length) console.log('Admin login: ' + adminEmails_().join(', '));
   else console.warn('ADMIN_EMAILS khali hai, isliye admin login band hai. Upar CONFIG me admin ki email likhein.');
 }
@@ -228,7 +235,7 @@ function startSession_(email) {
     saveUser_(email, user);
   });
   return {
-    token: token, email: email, employees: employees, admin: isAdmin_(email), listed: has_(getIndex_(), email),
+    token: token, email: email, employees: employees, admin: isAdmin_(email) || isHead_(email), lead: isLead_(email), listed: has_(getIndex_(), email),
     divisions: CONFIG.DIVISIONS, notifiesTeam: !!CONFIG.TEAM_EMAILS
   };
 }
@@ -239,7 +246,7 @@ function requireSession_(token) {
   const user = token.indexOf('.') > 0 && getUser_(email);
   if (!user || (user.sessions || []).indexOf(hash_('ses|' + token)) === -1) throw new Error('SESSION_EXPIRED');
   // Email master sheet (aur admin list) se hat gayi to login bhi band
-  if (!isAdmin_(email) && !has_(getIndex_(), email)) throw new Error('SESSION_EXPIRED');
+  if (!isAdmin_(email) && !has_(getIndex_(), email) && !isHead_(email)) throw new Error('SESSION_EXPIRED');
   return email;
 }
 
@@ -259,7 +266,7 @@ function home(token) {
   const email = requireSession_(token);
   const out = {
     email: email, employees: employeesFor_(email), divisions: CONFIG.DIVISIONS,
-    admin: isAdmin_(email), listed: has_(getIndex_(), email),
+    admin: isAdmin_(email) || isHead_(email), lead: isLead_(email), listed: has_(getIndex_(), email),
     notifiesTeam: !!CONFIG.TEAM_EMAILS, team: teamFor_(email),
     // Admin ka faisla sirf admin screen par dikhta hai
     history: historyFor_(email).map(function (x) { return { email: x.email, at: x.at, date: x.date, employee: x.employee, division: x.division, reason: x.reason }; })
@@ -292,7 +299,8 @@ function submitForm(token, data) {
       safeText_(employee), division, safeText_(reason)]);
   });
   if (!isNew) return { ok: true, mailFailed: false };
-  pushAdmins_();
+  try { rememberHeads_([employee]); } catch (e) { console.error(e.message); }
+  pushAdmins_({ email: email, employee: employee });
 
   return {
     ok: true,
@@ -341,14 +349,14 @@ function clearance(token) {
   return clearanceFor_(requireSession_(token));
 }
 
-function clearanceFor_(email) {
-  let state = clearState_(email);
+function clearanceFor_(email, mine) {
+  let state = clearState_(email, mine);
   // Koi na mila ho to 2 minute me ek baar sheet seedhi padho (shayad abhi joda gaya ho)
   const cache = CacheService.getScriptCache();
   if (state.missing.length && !cache.get('OLD_RECHECK')) {
     cache.put('OLD_RECHECK', '1', 120);
     refreshOld_();
-    state = clearState_(email);
+    state = clearState_(email, mine);
   }
   return state;
 }
@@ -372,12 +380,14 @@ function clearRows_() {
   return MEMO_.clear = { items: items, codes: codes };
 }
 
-function clearState_(email) {
+/** mine = team head ke liye sirf uski team ki entries */
+function clearState_(email, mine) {
+  mine = mine || function () { return true; };
   const doneCodes = clearRows_().codes;
-  const done = clearRows_().items.filter(function (x) { return x.email === email; });
+  const done = clearRows_().items.filter(function (x) { return x.email === email && mine(x); });
 
   const find = oldMatcher_(), people = {}, missing = [];
-  historyFor_(email).forEach(function (exit) {
+  historyFor_(email).filter(mine).forEach(function (exit) {
     const hits = find(exit);
     if (!hits.length) { missing.push({ name: exit.employee, date: exit.date }); return; }
     if (hits.some(function (p) { return doneCodes[key_(p.code)]; })) return;
@@ -560,7 +570,7 @@ function submitClearance(token, data) {
       .concat(text.map(safeText_), yesNo, [noc, files.join('\n')]));
   });
   if (!isNew) return { ok: true, mailFailed: false };
-  pushAdmins_();
+  pushAdmins_({ email: email, code: p.code });
   return {
     ok: true,
     mailFailed: !tellTeam_(email, 'Exit Clearance - ' + p.code + ' ' + p.name, [['Emp Code', p.code], ['Emp Name', p.name], ['Emp HQ', p.hq], ['RSM Name', p.rsm]]
@@ -570,7 +580,8 @@ function submitClearance(token, data) {
 }
 
 // ------------------------------- ADMIN -----------------------------------------
-// Admin sab dekhta hai aur exit ko Approve/Reject karta hai. Neeche ke har function me pehle requireAdmin_ se jaanch hoti hai.
+// Admin sab dekhta hai aur exit ko Approve/Reject karta hai. Team head (column S, U) sirf apni team dekhta hai.
+// Neeche ke har function me pehle viewer_ ya isAdmin_ se jaanch hoti hai.
 
 const ALERT_LIMIT = 100;
 
@@ -582,28 +593,103 @@ function isAdmin_(email) {
   return adminEmails_().indexOf(cleanEmail_(email)) !== -1;
 }
 
-function requireAdmin_(token) {
+function isHead_(email) {
+  return has_(getHeads_(), cleanEmail_(email));
+}
+
+function isLead_(email) {
+  return !isAdmin_(email) && isHead_(email);
+}
+
+/** Kaun dekh raha hai: admin ko sab, team head ko sirf uski team. mine(x) = ye exit/clearance uske dekhne ki hai? */
+function viewer_(token) {
   const email = requireSession_(token);
-  if (!isAdmin_(email)) throw new Error('SESSION_EXPIRED');
-  return email;
+  if (isAdmin_(email)) return { email: email, lead: false, teams: getTeams_(), mine: function () { return true; }, show: function (x) { return x; } };
+  if (!isHead_(email)) throw new Error('SESSION_EXPIRED');
+  const scope = scope_(email);
+  return {
+    email: email, lead: true, teams: scope.teams, mine: scope.mine,
+    // Head ko faisla "result" naam se jata hai, taki kisi bhi app me Approve/Reject button na dikhe
+    show: function (x) {
+      return x.status === undefined ? x : { email: x.email, at: x.at, date: x.date, employee: x.employee, division: x.division, reason: x.reason, result: x.status };
+    }
+  };
+}
+
+function labelCode_(label) {
+  return key_(String(label).split('@')[0]);
+}
+
+function savedHeads_() {
+  return MEMO_.saved || (MEMO_.saved = PropertiesService.getScriptProperties().getProperties());
+}
+
+/** Jin employee ki exit bhari gayi, unke head yaad rakhta hai (sheet me kuch nahi likhta) */
+function rememberHeads_(labels) {
+  const want = {}, found = {}, props = PropertiesService.getScriptProperties();
+  labels.forEach(function (l) { want[l] = true; });
+  getRows_().forEach(function (r) {
+    if (r.employee && has_(want, r.employee)) found[r.employee] = (found[r.employee] || []).concat(r.heads);
+  });
+  const out = {};
+  Object.keys(found).forEach(function (l) {
+    const code = labelCode_(l);
+    if (code && found[l].length) out['EH_' + code] = Array.from(new Set(found[l])).join(',');
+  });
+  if (Object.keys(out).length) props.setProperties(out);
+  MEMO_.saved = null;
+}
+
+/** Ek team head ki rows: { login: {team, vacant} } aur uski entries pehchanne ka tareeka */
+function scope_(head) {
+  MEMO_.scope = MEMO_.scope || {};
+  if (MEMO_.scope[head]) return MEMO_.scope[head];
+  const teams = { '': { team: [], vacant: [], src: '', all: { team: 0, vacant: 0 } } }, labels = {}, codes = {}, fillers = {};
+  getRows_().forEach(function (r) {
+    const inTeam = r.heads.indexOf(head) !== -1, code = r.person ? key_(r.person.code) : '';
+    if (r.employee) labels[r.employee] = inTeam || (has_(labels, r.employee) && labels[r.employee]);
+    if (code) codes[code] = inTeam || (has_(codes, code) && codes[code]);
+    if (!inTeam) return;
+    r.logins.forEach(function (l) {
+      fillers[l[0]] = true;
+      if (!has_(teams, l[0])) teams[l[0]] = { team: [], vacant: [], src: l[1] };
+    });
+    if (!r.person) return;
+    const kind = r.vacant ? 'vacant' : 'team';
+    teams[''].all[kind]++;
+    if (!r.logins.length) teams[''][kind].push(r.person);
+    r.logins.forEach(function (l) { teams[l[0]][kind].push(r.person); });
+  });
+  return MEMO_.scope[head] = {
+    teams: teams,
+    mine: function (x) {
+      const exit = x.employee !== undefined, map = exit ? labels : codes, k = exit ? String(x.employee).trim() : key_(x.code);
+      if (has_(map, k)) return map[k];
+      // Exit ke baad employee sheet se hat jata hai: tab wo head jo exit bharte waqt the.
+      // Bahut purani entry me wo bhi na ho to jis login ne bhara, uski team
+      const then = savedHeads_()['EH_' + (exit ? labelCode_(k) : k)];
+      return then ? then.split(',').indexOf(head) !== -1 : has_(fillers, x.email);
+    }
+  };
 }
 
 /** Sabhi login ki ginti aur taaza notifications. */
 function adminHome(token) {
-  const email = requireAdmin_(token), teams = getTeams_();
+  const v = viewer_(token), email = v.email, teams = v.teams;
+  const exits = exitRows_().filter(v.mine), cleared = clearRows_().items.filter(v.mine);
   const seenMails = {}, count = {};
   Object.keys(teams).forEach(function (m) { if (m) seenMails[m] = true; });
   // Jiski email sheet se hat gayi par usne form bhare the, wo bhi dikhe
-  exitRows_().concat(clearRows_().items).forEach(function (x) { if (x.email) { seenMails[x.email] = true; count[x.email] = true; } });
+  exits.concat(cleared).forEach(function (x) { if (x.email) { seenMails[x.email] = true; count[x.email] = true; } });
 
   let clearanceError = '';
   const waiting = {};
   const logins = Object.keys(seenMails).map(function (m) {
-    const t = teamFor_(m), out = { email: m, src: t.src || '', head: topHead_(t.team), team: t.team.length, vacant: t.vacant.length, exits: 0, wait: 0, done: 0, missing: 0 };
+    const t = has_(teams, m) ? teams[m] : { team: [], vacant: [] }, out = { email: m, src: t.src || '', head: topHead_(t.team), team: t.team.length, vacant: t.vacant.length, exits: 0, wait: 0, done: 0, missing: 0 };
     if (!has_(count, m)) return out;
-    out.exits = historyFor_(m).length;
+    out.exits = historyFor_(m).filter(v.mine).length;
     try {
-      const c = clearState_(m);
+      const c = clearState_(m, v.mine);
       out.wait = c.people.length; out.done = c.done.length; out.missing = c.missing.length;
       c.people.forEach(function (p) { waiting[key_(p.code)] = true; });
     } catch (e) { clearanceError = e.message; }
@@ -611,16 +697,16 @@ function adminHome(token) {
   });
   const none = teams[''];
   return {
-    admin: true, listed: has_(getIndex_(), email), logins: logins, clearanceError: clearanceError,
+    admin: true, lead: v.lead, listed: has_(getIndex_(), email), logins: logins, clearanceError: clearanceError,
     none: { team: none.team.length, vacant: none.vacant.length },
-    total: { team: none.all.team, vacant: none.all.vacant, exits: exitRows_().length, done: clearRows_().items.length, wait: Object.keys(waiting).length },
-    alerts: alerts_(0), seen: seenTill_(email)
+    total: { team: none.all.team, vacant: none.all.vacant, exits: exits.length, done: cleared.length, wait: Object.keys(waiting).length },
+    alerts: alerts_(0, v), seen: seenTill_(v)
   };
 }
 
 /** Admin ka faisla usi exit ki row me column G me likhta hai. Baad me badla bhi ja sakta hai. */
 function adminDecide(token, exit, status) {
-  requireAdmin_(token);
+  if (!isAdmin_(requireSession_(token))) throw new Error('Only the admin can approve or reject.');
   exit = exit || {};
   if (status !== 'Approved' && status !== 'Rejected') throw new Error('Please choose Approve or Reject.');
   return withLock_(function () {
@@ -668,30 +754,30 @@ function topHead_(team) {
 
 /** Ek login ka poora data. target khali '' = wo employee jo kisi login me nahi hain. */
 function adminLogin(token, target) {
-  requireAdmin_(token);
+  const v = viewer_(token);
   target = cleanEmail_(target);
-  const t = target ? teamFor_(target) : getTeams_()[''];
+  const t = has_(v.teams, target) ? v.teams[target] : { team: [], vacant: [] };
   const out = { email: target, src: t.src || '', team: t.team, vacant: t.vacant, history: [], clearance: { people: [], done: [], missing: [] } };
   if (!target) return out;
-  out.history = historyFor_(target);
-  try { out.clearance = clearanceFor_(target); } catch (e) { out.clearanceError = e.message; }
+  out.history = historyFor_(target).filter(v.mine).map(v.show);
+  try { out.clearance = clearanceFor_(target, v.mine); } catch (e) { out.clearanceError = e.message; }
   return out;
 }
 
 /** Nayi exit aur clearance, sabse nayi upar. after = is samay ke baad ki hi. */
-function alerts_(after) {
+function alerts_(after, v) {
   const pick = function (list, type) {
-    return list.slice(-ALERT_LIMIT).filter(function (x) { return x.at > after; }).map(function (x) { return { type: type, at: x.at, item: x }; });
+    return list.filter(v.mine).slice(-ALERT_LIMIT).filter(function (x) { return x.at > after; }).map(function (x) { return { type: type, at: x.at, item: v.show(x) }; });
   };
   return pick(exitRows_(), 'exit').concat(pick(clearRows_().items, 'clearance'))
     .sort(function (a, b) { return b.at - a.at; }).slice(0, ALERT_LIMIT);
 }
 
 /** Admin ne kahan tak dekh liya. Pehli baar login par purani entries "nayi" nahi ginti. */
-function seenTill_(email) {
-  const user = getUser_(email);
+function seenTill_(v) {
+  const email = v.email, user = getUser_(email);
   if (user.seen) return user.seen;
-  const newest = alerts_(0)[0], seen = newest ? newest.at : 1;
+  const newest = alerts_(0, v)[0], seen = newest ? newest.at : 1;
   withLock_(function () {
     const u = getUser_(email);
     if (!u.seen) { u.seen = seen; saveUser_(email, u); }
@@ -701,12 +787,12 @@ function seenTill_(email) {
 
 /** App har minute, aur phone peeche se, yahi poochta hai ki kuch naya aaya kya. */
 function adminAlerts(token, after) {
-  const email = requireAdmin_(token);
-  return { items: alerts_(Number(after) || 0), seen: seenTill_(email) };
+  const v = viewer_(token);
+  return { items: alerts_(Number(after) || 0, v), seen: seenTill_(v) };
 }
 
 function adminSeen(token, at) {
-  const email = requireAdmin_(token);
+  const email = viewer_(token).email;
   at = Math.min(Number(at) || 0, Date.now());
   withLock_(function () {
     const u = getUser_(email);
@@ -715,11 +801,11 @@ function adminSeen(token, at) {
 }
 
 // ------------------------------- IPHONE NOTIFICATION ---------------------------
-// Nayi exit/clearance save hote hi admin ke iPhone ko ishaara (Web Push) jata hai, app band ho tab bhi.
+// Nayi exit/clearance save hote hi admin aur us team ke head ke iPhone ko ishaara (Web Push) jata hai, app band ho tab bhi.
 // Ishaare me koi data nahi hota. Naam wagairah phone apne login se khud poochta hai. Ye muft hai.
 
 const PUSH_HOST = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com)\//;
-const PUSH_LIMIT = 20;           // kul kitne admin phone
+const PUSH_LIMIT = 60;           // kul kitne admin aur head phone
 
 /** Jaanch ke liye haath se Run karein: sabhi jude hue admin phone par notification jana chahiye. */
 function testNotification() {
@@ -729,12 +815,12 @@ function testNotification() {
 }
 
 function pushKey(token) {
-  requireAdmin_(token);
+  viewer_(token);
   return vapid_().pub;
 }
 
 function pushOn(token, endpoint) {
-  const email = requireAdmin_(token);
+  const email = viewer_(token).email;
   endpoint = String(endpoint || '');
   if (endpoint.length > 600 || !PUSH_HOST.test(endpoint)) throw new Error('Notifications are not supported on this phone.');
   const ses = hash_('ses|' + token);
@@ -757,29 +843,28 @@ function pushList_() {
 
 function savePush_(list) {
   const props = PropertiesService.getScriptProperties();
-  for (let i = 0; i < PUSH_LIMIT; i++) {
-    if (list[i]) props.setProperty('PUSH_' + i, JSON.stringify(list[i]));
-    else props.deleteProperty('PUSH_' + i);
-  }
+  list.forEach(function (x, i) { props.setProperty('PUSH_' + i, JSON.stringify(x)); });
+  for (let i = list.length; i < PUSH_LIMIT && props.getProperty('PUSH_' + i); i++) props.deleteProperty('PUSH_' + i);
 }
 
 /** Notification fail ho to bhi entry par koi asar nahi */
-function pushAdmins_() {
-  try { sendPush_(); } catch (e) { console.error('Notification failed: ' + e.message); }
+function pushAdmins_(entry) {
+  try { sendPush_(entry); } catch (e) { console.error('Notification failed: ' + e.message); }
 }
 
-function sendPush_() {
+/** entry = nayi exit/clearance. Head ko tabhi jata hai jab wo uski team ki ho. Bina entry = sabko (jaanch) */
+function sendPush_(entry) {
   const gone = {}, list = pushList_().filter(function (x) {
-    // Logout, naya password ya admin hatne ke baad us phone par kuch nahi jata
-    const user = isAdmin_(x.email) && getUser_(x.email);
+    // Logout, naya password ya admin/head hatne ke baad us phone par kuch nahi jata
+    const admin = isAdmin_(x.email), user = (admin || isHead_(x.email)) && getUser_(x.email);
     const ok = user && (user.sessions || []).indexOf(x.ses) !== -1;
     if (!ok) gone[x.url] = true;
-    return ok;
+    return ok && (admin || !entry || scope_(x.email).mine(entry));
   });
   const codes = !list.length ? [] : UrlFetchApp.fetchAll(list.map(function (x) {
     return {
       url: x.url, method: 'post', payload: '', muteHttpExceptions: true,
-      headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + pushToken_(/^https:\/\/[^\/]+/.exec(x.url)[0]) + ', k=' + vapid_().pub }
+      headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + pushToken_(/^https:\/\/[^\/]+/.exec(x.url)[0], x.email) + ', k=' + vapid_().pub }
     };
   })).map(function (r, i) {
     const code = r.getResponseCode();
@@ -792,13 +877,13 @@ function sendPush_() {
 }
 
 /** Push server ko pehchaan (VAPID, ES256). 5 ghante cache me rehti hai. */
-function pushToken_(origin) {
+function pushToken_(origin, email) {
   const cache = CacheService.getScriptCache(), key = 'VAPID_' + origin;
   const old = cache.get(key);
   if (old) return old;
   const part = function (o) { return b64url_(Utilities.newBlob(JSON.stringify(o)).getBytes()); };
   const text = part({ typ: 'JWT', alg: 'ES256' }) + '.' +
-    part({ aud: origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + adminEmails_()[0] });
+    part({ aud: origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + (adminEmails_()[0] || email) });
   const jwt = text + '.' + sign_(text, vapid_().key);
   cache.put(key, jwt, 5 * 3600);
   return jwt;
@@ -950,7 +1035,7 @@ function requireListedEmail_(email) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please enter a valid email ID.');
   if (isAdmin_(email)) return email;   // admin ki email sheet me hona zaroori nahi
   // List me na mile to ek baar seedha sheet se dekho (abhi abhi jodi gayi email ke liye)
-  if (!has_(getIndex_(), email) && !has_(refreshIndex_(), email)) throw new Error('This email ID is not registered. Please contact HR.');
+  if (!has_(getIndex_(), email) && !isHead_(email) && !has_(refreshIndex_(), email) && !isHead_(email)) throw new Error('This email ID is not registered. Please contact HR.');
   return email;
 }
 
@@ -998,7 +1083,7 @@ function getIndex_() {
 
 /** Master sheet ko ek hi baar me padh kar list cache me rakhta hai. Sheet me kuch likhta nahi. */
 function refreshIndex_() {
-  const rows = readMaster_(), index = {}, teams = {};
+  const rows = readMaster_(), index = {}, teams = {}, heads = {}, saved = [];
   const add = function (m, r, src) {
     if (!has_(index, m)) { index[m] = []; teams[m] = { team: [], vacant: [], src: src }; }
     if (r.employee) index[m].push(r.employee);
@@ -1012,6 +1097,12 @@ function refreshIndex_() {
   rows.forEach(function (r) {
     const second = r.emails2.filter(function (m) { return !has_(inO, m); });
     second.forEach(function (m) { add(m, r, CONFIG.EMAIL_COLUMN_2); });
+    r.heads.forEach(function (m) { heads[m] = true; });
+    if (r.person || r.employee) {
+      const from = function (src) { return function (m) { return [m, src]; }; };
+      saved.push({ employee: r.employee, person: r.person, vacant: r.vacant, heads: r.heads,
+        logins: r.emails.map(from(CONFIG.EMAIL_COLUMN)).concat(second.map(from(CONFIG.EMAIL_COLUMN_2))) });
+    }
     if (!r.person) return;
     const kind = r.vacant ? 'vacant' : 'team';
     none.all[kind]++;
@@ -1021,7 +1112,10 @@ function refreshIndex_() {
   Object.keys(index).forEach(function (m) {
     index[m] = Array.from(new Set(index[m])).sort(function (a, b) { return a.localeCompare(b); });
   });
+  MEMO_.scope = {};
   cachePut_('TEAM2', teams);
+  cachePut_('ROWS1', saved);
+  cachePut_('HEADS1', heads);
   return cachePut_('IDX2', index);
 }
 
@@ -1031,6 +1125,22 @@ function getTeams_() {
   if (teams) return teams;
   refreshIndex_();
   return MEMO_.TEAM2;
+}
+
+/** Team head ki emails (HEAD_COLUMNS se) */
+function getHeads_() {
+  const heads = cacheGet_('HEADS1');
+  if (heads) return heads;
+  refreshIndex_();
+  return MEMO_.HEADS1;
+}
+
+/** Master ki har row: kis login me hai aur kis head ke neeche */
+function getRows_() {
+  const rows = cacheGet_('ROWS1');
+  if (rows) return rows;
+  refreshIndex_();
+  return MEMO_.ROWS1;
 }
 
 /** Is email ki team aur khali jagah */
@@ -1046,6 +1156,7 @@ function readMaster_() {
   if (last < 2) return [];
   const cols = { employee: colNumber_(CONFIG.EMPLOYEE_COLUMN), emails: colNumber_(CONFIG.EMAIL_COLUMN) };
   if (CONFIG.EMAIL_COLUMN_2) cols.emails2 = colNumber_(CONFIG.EMAIL_COLUMN_2);
+  CONFIG.HEAD_COLUMNS.forEach(function (c, i) { cols['head' + i] = colNumber_(c); });
   const fields = Object.keys(CONFIG.TEAM_COLUMNS);
   fields.forEach(function (f) { cols['t_' + f] = colNumber_(CONFIG.TEAM_COLUMNS[f]); });
   const nums = Object.keys(cols).map(function (k) { return cols[k]; });
@@ -1068,6 +1179,7 @@ function readMaster_() {
       employee: isVacant(get('employee')) ? '' : get('employee'),
       emails: mails('emails'),
       emails2: mails('emails2'),
+      heads: Array.from(new Set([].concat.apply([], CONFIG.HEAD_COLUMNS.map(function (c, i) { return mails('head' + i); })))),
       vacant: vacant,
       person: vacant || person.code || person.name ? person : null
     };

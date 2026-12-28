@@ -412,8 +412,8 @@
   <section class="screen" id="adm" hidden>
     <header class="bar">
       <p style="margin:0 0 4px">Employee Management System</p>
-      <h1 style="margin:0">All logins</h1>
-      <div class="stats"><div><b id="g-team">–</b><span>employees in all</span></div><table id="g-tab"></table></div>
+      <h1 style="margin:0" id="g-title">All logins</h1>
+      <div class="stats"><div><b id="g-team">–</b><span id="g-sub">employees in all</span></div><table id="g-tab"></table></div>
     </header>
     <div class="body" id="gbody">
       <div class="lhead"><h2 id="g-n">Logins</h2><span id="gsync" aria-live="polite"></span></div>
@@ -437,7 +437,7 @@
 
   <!-- Admin: notifications -->
   <section class="screen" id="news" hidden>
-    <header class="bar"><h1 style="margin:0 0 4px">Notifications</h1><p>New exits and clearances from every login.</p></header>
+    <header class="bar"><h1 style="margin:0 0 4px">Notifications</h1><p id="n-sub">New exits and clearances from every login.</p></header>
     <div class="body" id="nbody"><div id="nlist"></div></div>
   </section>
 
@@ -776,14 +776,14 @@
     s.clr = s.clr || kept('clr'); s.team = s.team || kept('team');
     loadDraft();
     // Admin seedha sabhi login wali screen par. Adhura form ho to pehle wahi.
-    s.adm = s.adm || (s.admin ? kept('adm') : null); s.asAdmin = s.admin && !s.resume;
+    s.adm = s.adm || (s.admin ? kept('adm') : null); s.asAdmin = s.admin && !s.resume && !(s.listed && store.get('view') === 'own');
     alertsOn(s.admin ? s.token : ''); role();
     screen(s.resume || base()); s.resume = ''; fromPhone();
     refresh();
   }
   /** Login, saved copy ya server: teeno se aaya data yahin lagta hai */
   function fill(r) {
-    s.admin = !!r.admin; s.listed = r.listed !== false; if (!s.admin) s.asAdmin = false; role();
+    s.admin = !!r.admin; s.lead = !!r.lead; s.listed = r.listed !== false; if (!s.admin) s.asAdmin = false; role();
     s.people = r.employees; s.divs = r.divisions; s.mails = r.notifiesTeam;
     if (r.history) s.hist = r.history;
     if (s.emp && s.people.indexOf(s.emp) === -1) setEmp('');
@@ -801,7 +801,7 @@
     }
     setDiv(s.div);
     // Phone me copy, taki app agli baar turant khule (browser me save nahi hota)
-    var copy = native && JSON.stringify({ email: s.email, token: s.token, admin: s.admin, listed: s.listed, employees: s.people, divisions: s.divs, notifiesTeam: s.mails, history: s.hist });
+    var copy = native && JSON.stringify({ email: s.email, token: s.token, admin: s.admin, lead: s.lead, listed: s.listed, employees: s.people, divisions: s.divs, notifiesTeam: s.mails, history: s.hist });
     if (copy && copy !== lastCopy) { store.set('session', copy); lastCopy = copy; }
     drawHome();
   }
@@ -921,7 +921,7 @@
     $('d-name').textContent = nice(e.employee).name;
     rows('d-list', (nice(e.employee).sub ? [['Employee', nice(e.employee).sub]] : []).concat([['Resignation date', shortDate(e.date, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })], ['Division', e.division], ['Reason of exit', e.reason || 'Not given'],
       [x ? 'Filled on' : 'Submitted on', e.at ? new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : 'Not known']], filledBy(e))
-      .concat(!x && canDecide(e) ? [['Status', e.status || 'Pending']] : [])
+      .concat(!x && s.asAdmin && stateOf(e) !== undefined ? [['Status', stateOf(e) || 'Pending']] : [])
       .concat(x && x.error ? [['Why it was not uploaded', x.error]] : []));
     showDetail(x);
     if (!x && canDecide(e)) decision(e);
@@ -938,7 +938,9 @@
     openSheet('detail');
   }
   // Admin: exit ko Approve ya Reject. Server purana ho to status aata hi nahi, tab button bhi nahi dikhte
-  function canDecide(e) { return s.asAdmin && e.status !== undefined; }
+  function canDecide(e) { return s.asAdmin && !s.lead && e.status !== undefined; }
+  /** Admin ko status, team head ko result (sirf dekhne ke liye) */
+  function stateOf(e) { return e.status !== undefined ? e.status : e.result; }
   function sameExit(a, b) { return a.at === b.at && a.email === b.email && a.employee === b.employee && a.date === b.date; }
   var decided = [];
   /** Jo list faisle se pehle mangi thi wo purana status la sakti hai: us par naya faisla laga do */
@@ -967,8 +969,9 @@
     });
   }
   function statusTag(e, d) {
-    if (e.status === undefined) return d;
-    d.tag = e.status || 'Pending'; d.tagCls = e.status === 'Rejected' ? ' st-r' : e.status ? '' : ' st-w';
+    var v = stateOf(e);
+    if (v === undefined) return d;
+    d.tag = v || 'Pending'; d.tagCls = v === 'Rejected' ? ' st-r' : v ? '' : ' st-w';
     return d;
   }
   $('hq').addEventListener('input', function () { shown = 30; drawHome(); });
@@ -1254,7 +1257,7 @@
   // ---------------- Admin ----------------
   var admAt = 0, admBusy = false, cut = 0, one = null, ov = 'team', gshown = 40, gtotal = 0, oshown = 40, ototal = 0, logs = {};
   function base() { return s.asAdmin ? 'adm' : 'home'; }
-  function dropAdm() { s.adm = null; admAt = 0; one = null; logs = {}; store.set('adm', ''); }
+  function dropAdm() { s.adm = null; admAt = 0; one = null; logs = {}; store.set('adm', ''); store.set('view', ''); }
   /** Phone ko batata hai ki is login ke liye peeche se notification dekhna hai ya nahi */
   function alertsOn(token) { if (native && native.setAdmin) native.setAdmin(token); }
   /** Phone ki notification tap karke app khuli ho to seedha Notifications */
@@ -1265,9 +1268,12 @@
   function role() {
     all('.tabs button', function (b) { var t = b.dataset.tab; b.hidden = t !== 'acct' && (t === 'adm' || t === 'news') !== !!s.asAdmin; });
     $('a-role').hidden = !(s.admin && s.listed);
-    $('a-role').querySelector('span').textContent = s.asAdmin ? 'Open my own team and forms' : 'Open admin view';
+    $('a-role').querySelector('span').textContent = s.asAdmin ? 'Open my own team and forms' : s.lead ? 'Open team head view' : 'Open admin view';
+    $('g-title').textContent = s.lead ? 'My team' : 'All logins';
+    $('g-sub').textContent = s.lead ? 'employees in my team' : 'employees in all';
+    $('n-sub').textContent = s.lead ? 'New exits and clearances in your team.' : 'New exits and clearances from every login.';
   }
-  $('a-role').onclick = function () { s.asAdmin = !s.asAdmin; role(); screen(base()); refresh(); };
+  $('a-role').onclick = function () { s.asAdmin = !s.asAdmin; store.set('view', s.asAdmin ? '' : 'own'); role(); screen(base()); refresh(); };
   /** "dileep.tripathi@x.in" -> "Dileep Tripathi" */
   function loginName(m) {
     var n = String(m).split('@')[0].replace(/[._\-+]+/g, ' ').replace(/\d+/g, '').trim() || m;
@@ -1303,7 +1309,7 @@
       if (t !== s.token) return;
       if (s.adm) r.seen = Math.max(r.seen, s.adm.seen);
       applyDecided(admExits(r), from);
-      s.adm = r; s.listed = r.listed; admAt = Date.now(); keep('adm', r); role();
+      s.adm = r; s.lead = !!r.lead; s.listed = r.listed; admAt = Date.now(); keep('adm', r); role();
       drawAdm(); drawNews(); badge();
       if (r.clearanceError) snack('Clearance counts are not available: ' + r.clearanceError);
       if (one !== null && !$('one').hidden) loadOne(one);
@@ -1371,7 +1377,7 @@
     var d = logs[one], w = words('oq'), out = document.createDocumentFragment(), k = d && d.clearance;
     var n = d ? { team: d.team.length, vacant: d.vacant.length, exits: d.history.length, clr: k.done.length + k.people.length + k.missing.length } : {};
     all('#o-tabs button', function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ov)); b.firstChild.textContent = d ? n[b.dataset.v] : '–'; });
-    $('o-note').textContent = !one ? 'Fill the manager email in column O of the sheet for them.' : d ? (d.src ? 'Login from column ' + d.src + ' of the sheet.' : 'This email is not in the sheet now. Only old entries are shown.') : ' ';
+    $('o-note').textContent = s.lead ? (one ? 'Only employees of your team are shown.' : 'These employees have no login email in the sheet.') : !one ? 'Fill the manager email in column O of the sheet for them.' : d ? (d.src ? 'Login from column ' + d.src + ' of the sheet.' : 'This email is not in the sheet now. Only old entries are shown.') : ' ';
     var left = oshown; ototal = 0;
     function group(title, list, text, draw) {
       list = list.filter(function (e) { return has(text(e), w); });
@@ -1388,8 +1394,8 @@
           sub: (vac ? ['Vacant', p.role, p.division] : [p.code, p.hq]).filter(Boolean).join(' · '), tap: function () { person(p, vac); } };
       });
     } else if (ov === 'exits') {
-      group('', d.history, function (e) { return e.employee + ' ' + e.division + ' ' + shortDate(e.date) + ' ' + (e.status || 'pending'); }, function (e) {
-        return statusTag(e, { name: nice(e.employee).name, sub: 'Resigned ' + shortDate(e.date) + (e.status === undefined ? '' : ' · ' + e.division), tag: e.division, tap: function () { detail(e); } });
+      group('', d.history, function (e) { return e.employee + ' ' + e.division + ' ' + shortDate(e.date) + ' ' + (stateOf(e) || 'pending'); }, function (e) {
+        return statusTag(e, { name: nice(e.employee).name, sub: 'Resigned ' + shortDate(e.date) + (stateOf(e) === undefined ? '' : ' · ' + e.division), tag: e.division, tap: function () { detail(e); } });
       });
     } else {
       var find = function (e) { return [e.code, nice(e.name).name, e.hq].join(' '); };
@@ -1423,7 +1429,7 @@
           sub: (exit ? 'Exit' : 'Clearance') + ' filled by ' + loginName(x.item.email) + '\n' + new Date(x.at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }) + (exit ? ' · ' + x.item.division : ' · ' + x.item.code),
           tap: function () { exit ? detail(x.item) : clrDetail(x.item); } };
         // Nayi exit par "New", dekhne ke baad uska status
-        if (exit && (!d.isNew || x.item.status)) { d.isNew = false; statusTag(x.item, d); }
+        if (exit && (!d.isNew || stateOf(x.item))) { d.isNew = false; statusTag(x.item, d); }
         return d;
       }, out);
     });
